@@ -576,5 +576,29 @@ window.rAct = async function(id, t, s) {
     await finalRAct(id, t, s);
 }
     </script>
+    <script>
+// --- اصلاح نهایی ساخت گروه ---
+window.newG = async function() {
+    const n = document.getElementById("gn").value.trim();
+    if(!n) return;
+
+    // تلاش برای ساخت گروه
+    const {data, error} = await SB.from("groups").insert({name: n, owner: me.id}).select().single();
+    
+    if(error) {
+        return alert("خطای ساخت گروه: " + error.message);
+    }
+
+    // اضافه کردن سازنده به عنوان عضو گروه
+    const res2 = await SB.from("group_members").insert({group_id: data.id, user_id: me.id});
+    
+    if(res2.error) {
+        return alert("خطای عضویت در گروه: " + res2.error.message);
+    }
+    
+    toast("✅ گروه با موفقیت ساخته شد");
+    go("groups");
+}
+    </script>
 </body>
 </html>
