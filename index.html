@@ -147,5 +147,27 @@ async function delC(c,r){await SB.from("reel_comments").delete().eq("id",c);comm
     navigator.serviceWorker.register('sw.js');
   }
 </script>
+  <script>
+// --- اصلاحیه: افزودن قابلیت آنبلاک ---
+// این کد جایگزین تابع قبلی می‌شود تا در منوی سه نقطه یک گزینه برای آنبلاک اضافه شود
+function more(id){
+  sheet(`<h3>مدیریت کاربر</h3>
+    <button class="btn ghost" onclick="unblk('${id}')">🔓 آنبلاک کردن (رفع بلاک)</button>
+    <button class="btn" onclick="blk('${id}')">🚫 بلاک کردن</button>
+    <div class="mute" style="margin-top:10px">گزارش کاربر:</div>
+    ${["مزاحمت","عکس نامناسب","کلاهبرداری","زیر ۱۸ سال"].map(r=>`<button class="btn ghost" onclick="rep('${id}','${r}')">🚩 ${r}</button>`).join("")}
+    <button class="btn ghost" onclick="X()">انصراف</button>
+  `)
+}
+
+// این تابع جدید، کاربر را از لیست بلاک خارج می‌کند
+async function unblk(id){
+  const r = await SB.from("blocks").delete().eq("blocker", me.id).eq("blocked", id);
+  if(r.error) return toast("خطا: " + r.error.message);
+  toast("✅ کاربر آنبلاک شد");
+  X(); // بستن پنجره
+  go("discover"); // بازگشت به صفحه کشف
+}
+  </script>
 </body>
 </html>
