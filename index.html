@@ -268,5 +268,80 @@ setInterval(() => { if (typeof me !== 'undefined' && me && me.id) { SB.from("pro
     navigator.serviceWorker.register('sw.js');
   }
 </script>
+    <script>
+// --- اصلاحیه: ورود و ثبت‌نام با ایمیل واقعی ---
+const originalAuthUI = authUI;
+window.authUI = function(m, msg="") {
+    const su = m === "signup";
+    $("#app").innerHTML = `<main>
+        <div class="hero"><div class="heart">💜</div><div class="logo">My Life</div><p class="mute">فقط برای ۱۸ سال به بالا</p></div>
+        
+        ${su ? `<input id="e_mail" type="email" placeholder="ایمیل واقعی (برای امنیت)" autocomplete="email">` : `<input id="e_mail" type="email" placeholder="ایمیل خود را وارد کنید" autocomplete="email">`}
+        
+        <input id="u" placeholder="نام کاربری (انگلیسی، ۳ تا ۲۰ حرف)" autocapitalize="none" autocomplete="username">
+        
+        ${su ? `
+            <input id="a" type="number" inputmode="numeric" placeholder="سن (حداقل ۱۸)">
+            <select id="z"><option value="girls">🌸 Girls Zone - دختر</option><option value="boys">💎 Boys Zone - پسر</option></select>
+            <label class="card ck"><input id="ok" type="checkbox"><span>۱۸ سال یا بیشتر دارم و قوانین را می‌پذیرم</span></label>
+        ` : ""}
+        
+        <input id="p" type="password" placeholder="رمز عبور (حداقل ۸ حرف)" autocomplete="current-password">
+        <div id="e" class="err">${msg}</div>
+        
+        <button class="btn" onclick="doAuthNew(${su})">${su ? "ثبت‌نام" : "ورود"}</button>
+        <button class="btn ghost" onclick="authUI('${su ? "login" : "signup"}')">${su ? "حساب دارم" : "حساب ندارم"}</button>
+        <p class="mute" style="text-align:center;font-size:12px">با ایمیل واقعی ثبت‌نام کنید تا اکانت شما امن باشد.</p>
+    </main>`;
+}
+
+async function doAuthNew(su) {
+    const email = $("#e_mail").value.trim();
+    const u = $("#u").value.trim();
+    const p = $("#p").value;
+    const e = $("#e");
+
+    if(!email || !email.includes("@")) return e.textContent = "ایمیل معتبر وارد کنید";
+    if(!/^[A-Za-z0-9_]{3,20}$/.test(u)) return e.textContent = "نام کاربری: فقط حروف انگلیسی، عدد و _ (۳ تا ۲۰ حرف)";
+    if(p.length < 8) return e.textContent = "رمز حداقل ۸ حرف باشد";
+
+    if (su) {
+        const a = +$("#a").value;
+        if (!a || a < 18) return e.textContent = "این برنامه فقط برای بالای ۱۸ سال است";
+        if (!$("#ok").checked) return e.textContent = "تایید سنی و قوانین لازم است";
+
+        const { data, error } = await SB.auth.signUp({ email: email, password: p });
+        if (error) return e.textContent = error.message;
+        
+        if (!data.session) {
+            $("#app").innerHTML = `<main>
+                <div class="hero"><div class="heart">💜</div><div class="logo">My Life</div></div>
+                <div class="card" style="text-align:center; border-color:#34e57a">
+                    <h2 style="color:#34e57a">✅ ثبت‌نام موفق!</h2>
+                    <p>یک لینک تایید به ایمیل <b>${esc(email)}</b> ارسال شد.</p>
+                    <p class="mute">لطفاً به ایمیل خود بروید، پوشه Spam را هم چک کنید، و روی لینک تایید کلیک کنید. سپس دکمه ورود را بزنید.</p>
+                    <button class="btn" onclick="authUI('login')">بازگشت به صفحه ورود</button>
+                </div>
+            </main>`;
+            return;
+        }
+
+        const r = await SB.from("profiles").insert({ 
+            id: data.user.id, 
+            username: u, 
+            age: a, 
+            zone: $("#z").value, 
+            bio: "سلام! من تازه عضو My Life شدم 💜" 
+        });
+        if (r.error) { await SB.auth.signOut(); return e.textContent = r.error.message; }
+        
+        return load(data.user.id);
+    }
+
+    const { data, error } = await SB.auth.signInWithPassword({ email: email, password: p });
+    if (error) return e.textContent = "ایمیل یا رمز عبور اشتباه است";
+    load(data.user.id);
+}
+    </script>
 </body>
 </html>
