@@ -141,5 +141,11 @@ async function addC(id){const t=$("#ci").value.trim();if(!t)return;const {error}
 async function delC(c,r){await SB.from("reel_comments").delete().eq("id",c);comments(r)}
 (async()=>{const {data:{session}}=await SB.auth.getSession();session?load(session.user.id):authUI("login")})();
 </script>
+  <link rel="manifest" href="manifest.webmanifest">
+<script>
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('sw.js');
+  }
+</script>
 </body>
 </html>
