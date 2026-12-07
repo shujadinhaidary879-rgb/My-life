@@ -642,5 +642,42 @@ async function deleteGroupByName(name) {
     go("groups");
 }
     </script>
+    <script>
+// --- اصلاح نهایی و قطعی حذف گروه (با استفاده از ID) ---
+const originalShowGroupSettings = showGroupSettings;
+window.showGroupSettings = function(groupName) {
+    // پیدا کردن گروه برای گرفتن ID
+    SB.from("groups").select("id, owner").eq("name", groupName).single().then(({data: g}) => {
+        if (!g) return toast("اطلاعات گروه پیدا نشد");
+        
+        // ساخت پنجره تایید حذف با ID دقیق
+        sheet(`<h3 style="color:#ff3d8b">⚠️ حذف گروه</h3>
+            <p class="mute">آیا مطمئن هستید که می‌خواهید گروه "${esc(groupName)}" را برای همیشه حذف کنید؟</p>
+            <button class="btn" style="background:#ff3d8b" onclick="confirmDeleteGroupFinal('${g.id}', '${g.owner}')">بله، حذف کن</button>
+            <button class="btn ghost" onclick="X()">انصراف</button>
+        `);
+    });
+}
+
+window.confirmDeleteGroupFinal = async function(groupId, groupOwner) {
+    // چک کردن امنیت: آیا کاربر مدیر است یا سازنده گروه؟
+    if (!me.is_admin && me.id !== groupOwner) {
+        X();
+        return toast("⛔ شما دسترسی به حذف این گروه را ندارید.");
+    }
+
+    // حذف گروه با استفاده از ID دقیق
+    const { error } = await SB.from("groups").delete().eq("id", groupId);
+    
+    if (error) {
+        return toast("خطا در حذف: " + error.message);
+    }
+    
+    X();
+    closeChat();
+    toast("✅ گروه با موفقیت حذف شد");
+    go("groups");
+}
+    </script>
 </body>
 </html>
