@@ -254,5 +254,23 @@ V.profile = async function(M) {
     }
 }
   </script>
+  <script>
+// --- اصلاحیه: مدیریت دکمه بک (Back) گوشی ---
+window.addEventListener('popstate', function(event) {
+    // اگر از صفحه‌ای غیر از صفحه اصلی (کشف) به عقب برگشتیم، به صفحه کشف برو
+    if (typeof cur !== 'undefined' && cur !== 'discover') {
+        // اگر در حال چت هستیم، اول چت را ببند
+        if (document.getElementById('chat')) {
+            if (typeof closeChat === 'function') closeChat();
+        } else {
+            go('discover');
+        }
+        // یک تاریخچه جدید جایگزین کن تا دکمه بک دوباره کار کند
+        history.pushState(null, null, location.href);
+    }
+});
+// یک تاریخچه اولیه ایجاد کن تا دکمه بک گوشی فعال شود
+history.pushState(null, null, location.href);
+  </script>
 </body>
 </html>
