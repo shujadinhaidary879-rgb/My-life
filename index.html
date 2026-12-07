@@ -339,5 +339,25 @@ setInterval(() => { if (typeof me !== 'undefined' && me && me.id) { SB.from("pro
     navigator.serviceWorker.register('sw.js');
   }
 </script>
+    <script>
+// --- قفل امنیتی: جلوگیری از حذف حساب مدیر ---
+window.delMe = async function(b) {
+    // اگر کاربر مدیر باشد، اصلاً اجازه حذف نمی‌دهیم
+    if (me.is_admin) {
+        return toast("⛔ شما مدیر هستید و نمی‌توانید حساب خود را حذف کنید!");
+    }
+    
+    // اگر کاربر عادی بود، همان روند قبلی (تایید دو مرحله‌ای) طی می‌شود
+    if (!b.dataset.s) {
+        b.dataset.s = 1;
+        b.textContent = "⚠️ برای تأیید دوباره بزنید";
+        return;
+    }
+    
+    await SB.from("profiles").delete().eq("id", me.id);
+    await SB.auth.signOut();
+    location.reload();
+}
+    </script>
 </body>
 </html>
