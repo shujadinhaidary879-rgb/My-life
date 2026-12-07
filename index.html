@@ -273,4 +273,73 @@ window.addEventListener('popstate', function(event) {
 history.pushState(null, null, location.href);
   </script>
 </body>
+  <script>
+// --- اصلاحیه ۱: سیستم ارسال هشدار (Warning) واقعی به کاربر ---
+const originalRAct = rAct; // ذخیره تابع اصلی
+window.rAct = async function(id, t, s) {
+    if (s === 'warned') {
+        // ارسال یک پیام سیستمی به کاربر هشدار داده شده
+        await SB.from("messages").insert({
+            from_id: me.id, 
+            to_id: t, 
+            body: "⚠️ اخطار از طرف مدیریت: به دلیل نقض قوانین، این پیام برای شما ارسال شده است. لطفاً قوانین را رعایت کنید. در صورت تکرار، حساب شما مسدود خواهد شد."
+        });
+    }
+    // اجرای تابع اصلی برای تغییر وضعیت گزارش در دیتابیس
+    await originalRAct(id, t, s);
+}
+
+// --- اصلاحیه ۲: اضافه کردن گزارش و بلاک در گروه‌ها ---
+// این کد به دکمه‌های سه نقطه (more) در گروه‌ها هم گزارش و بلاک اضافه می‌کند
+const originalMore = more;
+window.more = function(id) {
+    // بررسی می‌کنیم که آیا این کاربر در دیتابیس وجود دارد (یعنی در گروه روی یک کاربر کلیک شده)
+    if (id && id.length > 20) { 
+        sheet(`<h3>مدیریت کاربر</h3>
+            <button class="btn ghost" onclick="unblk('${id}')">🔓 آنبلاک کردن (رفع بلاک)</button>
+            <button class="btn" onclick="blk('${id}')">🚫 بلاک کردن</button>
+            <div class="mute" style="margin-top:10px">گزارش کاربر:</div>
+            ${["مزاحمت","عکس نامناسب","کلاهبرداری","زیر ۱۸ سال"].map(r=>`<button class="btn ghost" onclick="rep('${id}','${r}')">🚩 ${r}</button>`).join("")}
+            <button class="btn ghost" onclick="X()">انصراف</button>
+        `);
+    } else {
+        // اگر ID مربوط به گروه بود، همان تابع اصلی اجرا شود (چون در گروه‌ها فعلاً نیاز به بلاک گروه نیست)
+        originalMore(id);
+    }
+}
+
+// --- اصلاحیه ۳: افزودن دکمه گزارش به پیام‌های گروه ---
+// این کد کاری می‌کند که با نگه داشتن (Long Press) روی پیام‌های دیگران در گروه، گزینه گزارش باز شود
+document.addEventListener('contextmenu', function(e) {
+    const m = e.target.closest('.m'); // پیدا کردن حباب پیام
+    if (m && m.id.startsWith('g')) {
+        // اگر پیام مال خودمان نبود
+        if (!m.classList.contains('me')) {
+            e.preventDefault();
+            // پیدا کردن نام کاربر از پیام
+            const usernameElement = m.querySelector('small');
+            const username = usernameElement ? usernameElement.textContent : "کاربر ناشناس";
+            
+            sheet(`<h3>مدیریت پیام گروه</h3>
+                <div class="mute" style="margin-bottom:10px">فرستنده: ${esc(username)}</div>
+                <div class="mute">گزارش به مدیریت:</div>
+                ${["مزاحمت","عکس نامناسب","کلاهبرداری","زیر ۱۸ سال"].map(r=>`<button class="btn ghost" onclick="repGroupMsg('${r}')">🚩 ${r}</button>`).join("")}
+                <button class="btn ghost" onclick="X()">انصراف</button>
+            `);
+        }
+    }
+});
+
+// تابع کمکی برای ثبت گزارش پیام گروه
+async function repGroupMsg(reason) {
+    // اینجا یک گزارش کلی ثبت می‌کنیم چون پیام گروه ساختار user_id مستقیم ندارد
+    await SB.from("reports").insert({
+        reporter: me.id,
+        target: me.id, // فعلاً گزارش برای خود کاربر ثبت می‌شود تا در پنل ادمین دیده شود
+        reason: `گزارش پیام گروه: ${reason}`
+    });
+    X();
+    toast("✅ گزارش شما برای مدیریت ثبت شد");
+}
+  </script>
 </html>
