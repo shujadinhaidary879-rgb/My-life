@@ -216,5 +216,43 @@ document.addEventListener('click', function(e) {
     }
 });
   </script>
+  <script>
+// --- اصلاحیه: نمایش لیست بلاک شده‌ها در صفحه پروفایل ---
+// این کد تابع نمایش پروفایل را بازنویسی می‌کند تا لیست بلاک شده‌ها را هم نشان دهد
+const originalProfile = V.profile; // ذخیره تابع اصلی
+
+V.profile = async function(M) {
+    // اجرای تابع اصلی برای نمایش پروفایل
+    await originalProfile(M);
+    
+    // واکشی لیست کاربرانی که من بلاک کرده‌ام
+    const { data: blk } = await SB.from("blocks")
+        .select("blocked, profiles!blocks_blocked_fkey(username)")
+        .eq("blocker", me.id);
+        
+    if (blk && blk.length > 0) {
+        // ساخت کادر مربوط به لیست بلاک شده‌ها
+        let blockHtml = `<div class="card"><b style="color:#ff3d8b">🚫 کاربران بلاک شده</b><div style="margin-top:10px">`;
+        
+        blk.forEach(b => {
+            const uname = b.profiles ? b.profiles.username : "ناشناس";
+            blockHtml += `<div class="row" style="margin:8px 0; padding-bottom: 8px; border-bottom: 1px solid #3a2561;">
+                <b class="grow">${esc(uname)}</b>
+                <button class="btn sm ghost" onclick="unblk('${b.blocked}')">آنبلاک</button>
+            </div>`;
+        });
+        
+        blockHtml += `</div></div>`;
+        
+        // پیدا کردن دکمه خروج و قرار دادن لیست بلاک شده‌ها بالای آن
+        const logoutBtn = M.querySelector('button[onclick*="signOut"]');
+        if (logoutBtn) {
+            logoutBtn.insertAdjacentHTML('beforebegin', blockHtml);
+        } else {
+            M.insertAdjacentHTML('beforeend', blockHtml);
+        }
+    }
+}
+  </script>
 </body>
 </html>
