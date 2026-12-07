@@ -342,98 +342,84 @@ async function doAuthNew(su) {
     if (error) return e.textContent = "ایمیل یا رمز عبور اشتباه است";
     load(data.user.id);
 }
-    </script>
-    <script>
 // ==========================================
-// بسته ارتقای پنل مدیریت: مشاهده متن پیام گزارش شده
+<script>
+// ==========================================
+// نسخه نهایی: ذخیره و نمایش متن گزارش‌ها
 // ==========================================
 
-// ۱. بازنویسی تابع گزارش (برای ذخیره کردن متن پیام)
-window.rep = async function(targetId, reason, msgText = "بدون متن") {
+// ۱. ذخیره گزارش همراه با متن پیام
+window.rep = async function(targetId, reason) {
+    // گرفتن متن آخرین پیام در چت
+    let msgText = "بدون پیام";
+    const msgs = document.querySelectorAll('#ms .m');
+    if (msgs.length > 0) {
+        msgText = msgs[msgs.length - 1].innerText || "پیام حاوی عکس/ویدیو";
+    }
+
     const r = await SB.from("reports").insert({
         reporter: me.id, 
         target: targetId, 
         reason: reason,
         message_content: msgText
     });
-    if(r.error) return toast("خطا در ثبت گزارش: " + r.error.message);
+    if(r.error) return toast("خطا: " + r.error.message);
     X();
-    toast("✅ گزارش شما ثبت شد. مدیریت بررسی می‌کند.");
+    toast("✅ گزارش با متن پیام ثبت شد.");
 }
 
-// ۲. بازنویسی تابع نمایش پروفایل برای دکمه گزارش در چت
-const originalShowChatMenu = showChatMenu;
-window.showChatMenu = function(targetId, title) {
-    const msgs = document.querySelectorAll('#ms .m');
-    let lastMsgText = "بدون پیام";
-    if (msgs.length > 0) {
-        const lastMsg = msgs[msgs.length - 1];
-        lastMsgText = lastMsg.innerText || "پیام حاوی عکس/ویدیو";
-    }
-
-    sheet(`<h3>مدیریت: ${esc(title)}</h3>
-        <div class="mute" style="margin-bottom:10px">شما در حال گزارش این کاربر هستید. متن آخرین پیام او برای مدیریت ارسال می‌شود.</div>
-        ${["مزاحمت","عکس نامناسب","کلاهبرداری","زیر ۱۸ سال"].map(r=>`<button class="btn ghost" onclick="rep('${targetId}','${r}', '${esc(lastMsgText)}')">🚩 ${r}</button>`).join("")}
-        <button class="btn ghost" onclick="X()">انصراف</button>
-    `);
-}
-
-// ۳. بازنویسی پنل ادمین برای نمایش متن پیام و مشخصات
-const originalAdminView = V.admin;
+// ۲. نمایش گزارش‌ها در پنل ادمین
+const originalAdminFinal = V.admin;
 window.V.admin = async function(M) {
-    await originalAdminView(M);
+    await originalAdminFinal(M);
 
+    // واکشی گزارش‌های جدید
     const { data: reports } = await SB.from("reports")
-        .select(`
-            *, 
-            t:profiles!reports_target_fkey(username),
-            r:profiles!reports_reporter_fkey(username)
-        `)
+        .select("*, t:profiles!reports_target_fkey(username)")
         .eq("status", "new")
         .order("id", {ascending: false});
 
     if (reports && reports.length > 0) {
-        let reportHtml = `<h3 style="color:#ff3d8b">گزارش‌های جدید</h3>`;
+        let newHtml = `<h3 style="color:#ff3d8b">گزارش‌های جدید با متن</h3>`;
         
         reports.forEach(x => {
             const targetName = x.t ? x.t.username : "ناشناس";
-            const reporterName = x.r ? x.r.username : "ناشناس";
-            const msgText = x.message_content ? x.message_content : "بدون پیام";
+            const msgText = x.message_content ? x.message_content : "پیام ثبت نشده";
             
-            reportHtml += `
-                <div class="card" style="border-right: 4px solid #ff3d8b;">
-                    <div class="row">
-                        <b class="grow">هدف: ${esc(targetName)}</b>
-                        <span class="mute">گزارش‌دهنده: ${esc(reporterName)}</span>
-                    </div>
-                    <div class="mute" style="margin-top:5px">دلیل: ${esc(x.reason)}</div>
-                    <div style="background:#241441; padding:10px; border-radius:10px; margin:10px 0; font-style:italic">
+            newHtml += `
+                <div class="card" style="border-right: 4px solid #ff3d8b; margin-bottom: 10px">
+                    <b>هدف: ${esc(targetName)}</b><br>
+                    <span class="mute">دلیل: ${esc(x.reason)}</span>
+                    <div style="background:#241441; padding:10px; margin:10px 0; border-radius:10px; font-style:italic">
                         💬 "${esc(msgText)}"
                     </div>
                     <div class="acts">
-                        <button class="btn ghost sm" onclick="rAct(${x.id},'${x.target}','dismissed')">رد گزارش</button>
-                        <button class="btn ghost sm" onclick="rAct(${x.id},'${x.target}','warned')">ارسال هشدار</button>
-                        <button class="btn sm" style="background:#ff3d8b" onclick="rAct(${x.id},'${x.target}','banned')">🚫 مسدود (بن)</button>
+                        <button class="btn ghost sm" onclick="rAct(${x.id},'${x.target}','dismissed')">رد</button>
+                        <button class="btn sm" style="background:#ff3d8b" onclick="rAct(${x.id},'${x.target}','banned')">🚫 بن</button>
                     </div>
                 </div>
             `;
         });
 
+        // جایگزینی بخش گزارش‌های قبلی با این بخش جدید
         const h3s = M.querySelectorAll('h3');
         for (let h of h3s) {
             if (h.textContent.includes("گزارش")) {
+                // پاک کردن گزارش‌های قدیمی
                 let next = h.nextElementSibling;
                 while (next && next.tagName !== 'H3') {
                     const toRemove = next;
                     next = next.nextElementSibling;
                     toRemove.remove();
                 }
-                h.insertAdjacentHTML('afterend', reportHtml);
+                // قرار دادن گزارش‌های جدید
+                h.insertAdjacentHTML('afterend', newHtml);
+                h.style.display = 'none'; // مخفی کردن تیتر قبلی
                 break;
             }
         }
     }
 }
-    </script>
+</script>
 </body>
 </html>
