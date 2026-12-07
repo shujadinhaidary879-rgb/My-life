@@ -52,45 +52,67 @@ let me=null,zone="girls",cur="discover",chatCh=null;const UN={};
 const toast=t=>{const d=document.createElement("div");d.className="toast";d.textContent=t;document.body.appendChild(d);setTimeout(()=>d.remove(),2200)};
 const on=u=>Date.now()-new Date(u.last_seen)<18e4;
 const av=u=>`<div class="av" ${u.avatar?`style="background:url('${esc(u.avatar)}') center/cover"`:""}>${u.avatar?"":(u.zone==="girls"?"👩":"👨")}<span class="od ${on(u)?"":"off"}"></span></div>`;
-const em=u=>u.toLowerCase()+"@mylife.app";
 const sheet=h=>{const o=document.createElement("div");o.className="sheet";o.id="sheet";o.innerHTML=h;document.body.appendChild(o)};
 const X=()=>$("#sheet")&&$("#sheet").remove();
 
+// ================= ورود و ثبت‌نام =================
 function authUI(m,msg=""){const su=m==="signup";$("#app").innerHTML=`<main><div class="hero"><div class="heart">💜</div><div class="logo">My Life</div><p class="mute">فقط برای ۱۸ سال به بالا</p></div>
+<input id="e_mail" type="email" placeholder="ایمیل واقعی (برای امنیت)" autocomplete="email">
 <input id="u" placeholder="نام کاربری (انگلیسی، ۳ تا ۲۰ حرف)" autocapitalize="none" autocomplete="username">
 ${su?`<input id="a" type="number" inputmode="numeric" placeholder="سن (حداقل ۱۸)"><select id="z"><option value="girls">🌸 Girls Zone - دختر</option><option value="boys">💎 Boys Zone - پسر</option></select><label class="card ck"><input id="ok" type="checkbox"><span>۱۸ سال یا بیشتر دارم و قوانین را می‌پذیرم</span></label>`:""}
 <input id="p" type="password" placeholder="رمز عبور (حداقل ۸ حرف)" autocomplete="current-password"><div id="e" class="err">${msg}</div>
 <button class="btn" onclick="doAuth(${su})">${su?"ثبت‌نام":"ورود"}</button><button class="btn ghost" onclick="authUI('${su?"login":"signup"}')">${su?"حساب دارم":"حساب ندارم"}</button>
-<p class="mute" style="text-align:center;font-size:12px">ایمیل و شماره لازم نیست. اگر رمز را فراموش کنید قابل بازیابی نیست.</p></main>`}
-async function doAuth(su){const u=$("#u").value.trim(),p=$("#p").value,e=$("#e");e.textContent="";
-if(!/^[A-Za-z0-9_]{3,20}$/.test(u))return e.textContent="نام کاربری: فقط حروف انگلیسی، عدد و _ (۳ تا ۲۰ حرف)";if(p.length<8)return e.textContent="رمز حداقل ۸ حرف باشد";
-if(su){const a=+$("#a").value;if(!a||a<18)return e.textContent="این برنامه فقط برای بالای ۱۸ سال است";if(!$("#ok").checked)return e.textContent="تایید سنی و قوانین لازم است";
-const {data,error}=await SB.auth.signUp({email:em(u),password:p});if(error)return e.textContent=/already/i.test(error.message)?"این نام قبلاً گرفته شده":error.message;
-if(!data.session)return e.textContent="مدیر: در Supabase گزینه Confirm email را خاموش کنید";
-const r=await SB.from("profiles").insert({id:data.user.id,username:u,age:a,zone:$("#z").value,bio:"سلام! من تازه عضو My Life شدم 💜"});
-if(r.error){await SB.auth.signOut();return e.textContent=/duplicate/i.test(r.error.message)?"این نام قبلاً گرفته شده":r.error.message}return load(data.user.id)}
-const {data,error}=await SB.auth.signInWithPassword({email:em(u),password:p});if(error)return e.textContent="نام کاربری یا رمز اشتباه است";load(data.user.id)}
+<p class="mute" style="text-align:center;font-size:12px">با ایمیل واقعی ثبت‌نام کنید تا اکانت شما امن باشد.</p></main>`}
+
+async function doAuth(su){
+    const email=$("#e_mail").value.trim(),u=$("#u").value.trim(),p=$("#p").value,e=$("#e");e.textContent="";
+    if(!email || !email.includes("@")) return e.textContent="ایمیل معتبر وارد کنید";
+    if(!/^[A-Za-z0-9_]{3,20}$/.test(u))return e.textContent="نام کاربری: فقط حروف انگلیسی، عدد و _ (۳ تا ۲۰ حرف)";
+    if(p.length<8)return e.textContent="رمز حداقل ۸ حرف باشد";
+    
+    if(su){
+        const a=+$("#a").value;if(!a||a<18)return e.textContent="این برنامه فقط برای بالای ۱۸ سال است";if(!$("#ok").checked)return e.textContent="تایید سنی و قوانین لازم است";
+        const {data,error}=await SB.auth.signUp({email:email,password:p});
+        if(error)return e.textContent=error.message;
+        if(!data.session){
+            $("#app").innerHTML = `<main><div class="hero"><div class="heart">💜</div><div class="logo">My Life</div></div><div class="card" style="text-align:center; border-color:#34e57a"><h2 style="color:#34e57a">✅ ثبت‌نام موفق!</h2><p>یک لینک تایید به ایمیل <b>${esc(email)}</b> ارسال شد.</p><p class="mute">لطفاً به ایمیل خود بروید، پوشه Spam را هم چک کنید، و روی لینک تایید کلیک کنید. سپس دکمه ورود را بزنید.</p><button class="btn" onclick="authUI('login')">بازگشت به صفحه ورود</button></div></main>`;
+            return;
+        }
+        const r=await SB.from("profiles").insert({id:data.user.id,username:u,age:a,zone:$("#z").value,bio:"سلام! من تازه عضو My Life شدم 💜"});
+        if(r.error){await SB.auth.signOut();return e.textContent=r.error.message}return load(data.user.id)
+    }
+    const {data,error}=await SB.auth.signInWithPassword({email:email,password:p});
+    if(error)return e.textContent="ایمیل یا رمز عبور اشتباه است";load(data.user.id)
+}
+
 async function load(id){const {data}=await SB.from("profiles").select("*").eq("id",id).single();
 if(!data||data.banned){await SB.auth.signOut();return authUI("login",data&&data.banned?"حساب شما مسدود شده است":"")}
 me=data;const T=[["reels","🎞","ریلز"],["discover","🔥","کشف"],["chats","💬","پیام"],["groups","👥","گروه"],["profile","👤","من"]];if(me.is_admin)T.push(["admin","🛡","مدیر"]);
-$("#app").innerHTML=`<div class="top"><span class="logo">My Life</span></div><main id="m"></main><nav>${T.map(t=>`<button id="n_${t[0]}" onclick="go('${t[0]}')"><b>${t[1]}</b>${t[2]}</button>`).join("")}</nav>`;
+$("#app").innerHTML=`<div class="top"><span class="logo">My Life</span><button class="ic" onclick="shareApp()" style="margin-right:10px">🔗</button></div><main id="m"></main><nav>${T.map(t=>`<button id="n_${t[0]}" onclick="go('${t[0]}')"><b>${t[1]}</b>${t[2]}</button>`).join("")}</nav>`;
 SB.channel("inbox").on("postgres_changes",{event:"INSERT",schema:"public",table:"messages",filter:`to_id=eq.${me.id}`},()=>{if(!$("#chat"))toast("💬 پیام جدید")}).subscribe();
 setInterval(()=>SB.from("profiles").update({last_seen:new Date().toISOString()}).eq("id",me.id),6e4);SB.from("profiles").update({last_seen:new Date().toISOString()}).eq("id",me.id);
 const j=location.hash.match(/^#join-(\d+)$/);if(j){await SB.from("group_members").insert({group_id:+j[1],user_id:me.id});go("groups");return openG(+j[1])}go("discover")}
+
 async function go(v){cur=v;document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("on",b.id==="n_"+v));const M=$("#m");M.innerHTML='<p class="mute">...</p>';await V[v](M)}
 const V={};
+
+// ================= کشف =================
 V.discover=async M=>{const [p,l,b,ms]=await Promise.all([SB.from("profiles").select("*").eq("zone",zone).neq("id",me.id).neq("rel","taken").order("last_seen",{ascending:false}).limit(40),SB.from("likes").select("to_id").eq("from_id",me.id),SB.from("blocks").select("blocked"),SB.from("messages").select("from_id,to_id").limit(300)]);
 const L=new Set((l.data||[]).map(x=>x.to_id)),B=new Set((b.data||[]).map(x=>x.blocked)),C=new Set((ms.data||[]).map(x=>x.from_id===me.id?x.to_id:x.from_id));
-M.innerHTML=`<h2>کشف</h2><div class="tabs"><button class="${zone==="girls"?"on":""}" onclick="zone='girls';go('discover')">🌸 Girls Zone</button><button class="${zone==="boys"?"on":""}" onclick="zone='boys';go('discover')">💎 Boys Zone</button></div><div class="grid">${(p.data||[]).filter(u=>!B.has(u.id)).map(u=>`<div class="pc">${av(u)}<b>${esc(u.username)}، ${fa(u.age)}</b><div class="mute">${esc(u.bio)}</div><div class="acts"><button class="ic ${L.has(u.id)?"act":""}" onclick="like('${u.id}',this)">❤️</button><button class="ic" onclick="openChat('${u.id}')">💬</button>${C.has(u.id)?`<button class="ic" onclick="more('${u.id}')">⋯</button>`:""}</div></div>`).join("")||'<p class="mute">فعلاً کسی نیست. لینک را به دوستانتان بدهید 💜</p>'}</div>`};
+M.innerHTML=`<h2>کشف</h2><div class="tabs"><button class="${zone==="girls"?"on":""}" onclick="zone='girls';go('discover')">🌸 Girls Zone</button><button class="${zone==="boys"?"on":""}" onclick="zone='boys';go('discover')">💎 Boys Zone</button></div><div class="grid">${(p.data||[]).filter(u=>!B.has(u.id)).map(u=>`<div class="pc">${av(u)}<b>${esc(u.username)}، ${fa(u.age)}</b><div class="mute">${esc(u.bio)}</div><div class="acts"><button class="ic ${L.has(u.id)?"act":""}" onclick="like('${u.id}',this)">❤️</button><button class="ic" onclick="openChat('${u.id}')">💬</button><button class="ic" onclick="more('${u.id}')">⋯</button></div></div>`).join("")||'<p class="mute">فعلاً کسی نیست. لینک را به دوستانتان بدهید 💜</p>'}</div>`};
 async function like(id,b){const a=!b.classList.contains("act");const r=a?await SB.from("likes").upsert({from_id:me.id,to_id:id},{ignoreDuplicates:true}):await SB.from("likes").delete().eq("from_id",me.id).eq("to_id",id);if(r.error)return toast("لایک نشد: "+r.error.message);b.classList.toggle("act",a);toast(a?"❤️ لایک شد":"💔 برداشته شد")}
+
+// ================= چت خصوصی =================
 V.chats=async M=>{const [ms,lk]=await Promise.all([SB.from("messages").select("*").order("created_at",{ascending:false}).limit(200),SB.from("likes").select("*")]);
 const last={};(ms.data||[]).forEach(m=>{const o=m.from_id===me.id?m.to_id:m.from_id;if(!last[o])last[o]=m});const K=lk.data||[];
 const match=K.filter(x=>x.from_id===me.id&&K.some(y=>y.from_id===x.to_id&&y.to_id===me.id)).map(x=>x.to_id);
 const ids=[...new Set([...Object.keys(last),...match])];const {data:ps}=ids.length?await SB.from("profiles").select("*").in("id",ids):{data:[]};const P=Object.fromEntries((ps||[]).map(u=>[u.id,u]));
 M.innerHTML=`<h2>پیام‌ها</h2>${match.length?`<div class="mute">💘 مچ‌ها</div><div class="strip">${match.map(i=>P[i]?`<div onclick="openChat('${i}')">${av(P[i])}<small>${esc(P[i].username)}</small></div>`:"").join("")}</div>`:""}${Object.keys(last).map(i=>P[i]?`<div class="card row" onclick="openChat('${i}')">${av(P[i])}<div class="grow"><b>${esc(P[i].username)}</b><div class="mute">${esc(last[i].body)}</div></div></div>`:"").join("")||'<p class="mute">هنوز گفتگویی ندارید</p>'}`};
+
 function chatShell(title,sub,extra,sendFn){const o=document.createElement("div");o.className="chat";o.id="chat";o.innerHTML=`<div class="top"><button class="ic" onclick="closeChat()">➡️</button><div class="grow" style="padding:0 10px"><b>${esc(title)}</b><div class="mute">${sub}</div></div><div id="chat-menu-container"></div></div><div class="mute" style="text-align:center;font-size:12px;padding:6px">⚠️ پول، رمز و اطلاعات شخصی به کسی ندهید</div><div class="msgs" id="ms"></div><div class="send"><input id="mi" placeholder="پیام..." onkeydown="if(event.key==='Enter')${sendFn}"><button class="ic act" onclick="${sendFn}">➤</button></div>`;document.body.appendChild(o)}
 const draw=(d,m,name,g,mine)=>{d._m=m;d._name=name;d.innerHTML=(name?`<small>${esc(name)}</small>`:"")+(m.deleted?'<i class="mute">🚫 این پیام حذف شد</i>':esc(m.body)+(m.edited?' <span class="ed">(ویرایش شد)</span>':""));d.onclick=mine&&!m.deleted?()=>msgMenu(d.id):null};
 const bub=(m,name,g)=>{const mine=m.from_id===me.id||m.user_id===me.id,d=document.createElement("div");d.className="m "+(mine?"me":"");d.id=(g?"g":"p")+m.id;draw(d,m,name,g,mine);const s=$("#ms");if(s){s.appendChild(d);s.scrollTop=1e9}};
+
 async function openChat(id){const {data:u}=await SB.from("profiles").select("*").eq("id",id).single();if(!u)return;chatShell(u.username,on(u)?"آنلاین":"آفلاین","",`send('${id}')`);
 const menuCont = document.getElementById("chat-menu-container");
 if(menuCont){ menuCont.innerHTML = `<button class="ic" onclick="showChatMenu('${id}', '${u.username}')">⋮</button>`; }
@@ -98,41 +120,92 @@ const {data}=await SB.from("messages").select("*").or(`and(from_id.eq.${me.id},t
 chatCh=SB.channel("c"+id).on("postgres_changes",{event:"INSERT",schema:"public",table:"messages",filter:`to_id=eq.${me.id}`},p=>{if(p.new.from_id===id)bub(p.new)}).on("postgres_changes",{event:"UPDATE",schema:"public",table:"messages",filter:`to_id=eq.${me.id}`},p=>{const d=document.getElementById("p"+p.new.id);if(d)draw(d,p.new,null,false,false)}).subscribe()}
 async function send(id){const i=$("#mi"),t=i.value.trim();if(!t)return;i.value="";const {data,error}=await SB.from("messages").insert({from_id:me.id,to_id:id,body:t}).select().single();if(error)return toast("ارسال نشد");bub(data)}
 function closeChat(){if(chatCh)SB.removeChannel(chatCh);chatCh=null;$("#chat")&&$("#chat").remove();go(cur)}
+
+// ================= گروه‌ها =================
 V.groups=async M=>{const [g,mm]=await Promise.all([SB.from("groups").select("*").order("id",{ascending:false}).limit(50),SB.from("group_members").select("group_id").eq("user_id",me.id)]);const J=new Set((mm.data||[]).map(x=>x.group_id));
 M.innerHTML=`<h2>گروه‌ها</h2><input id="gn" placeholder="نام گروه جدید" maxlength="30"><button class="btn sm" onclick="newG()">+ ساخت گروه</button>${(g.data||[]).map(x=>`<div class="card row"><div class="av" style="margin:0">👥</div><div class="grow"><b>${esc(x.name)}</b></div>${J.has(x.id)?`<button class="ic" onclick="openG(${x.id})">💬</button>`:`<button class="btn sm" onclick="joinG(${x.id})">پیوستن</button>`}</div>`).join("")}`};
-async function newG(){const n=$("#gn").value.trim();if(!n)return;const {data,error}=await SB.from("groups").insert({name:n,owner:me.id}).select().single();if(error)return toast("ساخته نشد");await SB.from("group_members").insert({group_id:data.id,user_id:me.id});go("groups")}
+
+async function newG(){
+    const n=$("#gn").value.trim();if(!n)return;
+    const {data,error}=await SB.from("groups").insert({name:n,owner:me.id}).select().single();
+    if(error)return alert("خطای ساخت گروه: " + error.message);
+    const res2=await SB.from("group_members").insert({group_id:data.id,user_id:me.id});
+    if(res2.error)return alert("خطای عضویت: " + res2.error.message);
+    toast("✅ گروه ساخته شد");go("groups");
+}
+
 async function joinG(id){await SB.from("group_members").insert({group_id:id,user_id:me.id});openG(id)}
+
 async function openG(id){const {data:g}=await SB.from("groups").select("*").eq("id",id).single();if(!g)return toast("گروه پیدا نشد");
 const link=location.origin+location.pathname+"#join-"+id;chatShell(g.name,"گروه",`<a class="ic" style="display:grid;place-items:center;text-decoration:none" target="_blank" rel="noopener" href="https://t.me/share/url?url=${encodeURIComponent(link)}&text=${encodeURIComponent("به گروه "+g.name+" در My Life بپیوند 💜")}">➕</a>`,`gsend(${id})`);
 const menuCont = document.getElementById("chat-menu-container");
-if(menuCont){ menuCont.innerHTML = `<button class="ic" onclick="showGroupSettings('${g.name}')">⚙️</button>`; }
+if(menuCont){ menuCont.innerHTML = `<button class="ic" onclick="showGroupReport('${id}')">⋮</button><button class="ic" onclick="showGroupSettings('${esc(g.name)}', '${g.id}', '${g.owner}')">⚙️</button>`; }
 const sendDiv = document.querySelector('.chat .send');
 if (sendDiv) { const imgBtn = document.createElement('button'); imgBtn.className = 'ic'; imgBtn.innerHTML = '🖼️'; imgBtn.style.fontSize = '20px'; imgBtn.onclick = () => uploadGroupImg(id); sendDiv.prepend(imgBtn); }
 const {data}=await SB.from("group_messages").select("*,profiles!group_messages_user_id_fkey(username)").eq("group_id",id).order("id").limit(200);(data||[]).forEach(m=>{UN[m.user_id]=m.profiles?.username;bub(m,UN[m.user_id],1)});
 chatCh=SB.channel("g"+id).on("postgres_changes",{event:"INSERT",schema:"public",table:"group_messages",filter:`group_id=eq.${id}`},async p=>{if(p.new.user_id===me.id)return;if(!UN[p.new.user_id]){const {data:u}=await SB.from("profiles").select("username").eq("id",p.new.user_id).single();UN[p.new.user_id]=u?.username}bub(p.new,UN[p.new.user_id],1)}).on("postgres_changes",{event:"UPDATE",schema:"public",table:"group_messages",filter:`group_id=eq.${id}`},p=>{const d=document.getElementById("g"+p.new.id);if(d)draw(d,p.new,UN[p.new.user_id],true,p.new.user_id===me.id)}).subscribe()}
+
 async function gsend(id){const i=$("#mi"),t=i.value.trim();if(!t)return;i.value="";const {data,error}=await SB.from("group_messages").insert({group_id:id,user_id:me.id,body:t}).select().single();if(error)return toast("ارسال نشد");bub(data,me.username,1)}
+
+function showGroupSettings(groupName, groupId, groupOwner) {
+    sheet(`<h3>تنظیمات گروه</h3>
+        <button class="btn ghost" style="color:#ff3d8b" onclick="confirmDeleteGroupFinal('${groupId}', '${groupOwner}')">🗑 حذف گروه</button>
+        <button class="btn" onclick="X()">بستن</button>
+    `);
+}
+
+async function confirmDeleteGroupFinal(groupId, groupOwner) {
+    if (!me.is_admin && me.id !== groupOwner) {
+        X(); return toast("⛔ شما دسترسی به حذف این گروه را ندارید.");
+    }
+    const { error } = await SB.from("groups").delete().eq("id", groupId);
+    if (error) return toast("خطا در حذف: " + error.message);
+    X(); closeChat(); toast("✅ گروه با موفقیت حذف شد"); go("groups");
+}
+
+function uploadGroupImg(gid) { 
+    const input = document.createElement('input'); input.type = 'file'; input.accept = 'image/*';
+    input.onchange = async (e) => { 
+        const file = e.target.files[0]; if (!file) return; 
+        toast("در حال ارسال عکس..."); 
+        const body = await shrink(file, 800); 
+        const path = `groups/${gid}/${Date.now()}.jpg`; 
+        const up = await SB.storage.from("media").upload(path, body, {contentType: "image/jpeg"}); 
+        if (up.error) return toast("خطا در آپلود: " + up.error.message); 
+        const url = SB.storage.from("media").getPublicUrl(path).data.publicUrl; 
+        await SB.from("group_messages").insert({group_id: gid, user_id: me.id, body: "🖼️" + url}); 
+    }; 
+    input.click(); 
+}
+
+// ================= ریلز =================
 V.reels=async M=>{const {data,error}=await SB.from("reels").select("*,profiles!reels_user_id_fkey(username)").order("id",{ascending:false}).limit(30);const R=data||[],ids=R.map(r=>r.id);
 const [lk,cm]=ids.length?await Promise.all([SB.from("reel_likes").select("reel_id,user_id").in("reel_id",ids),SB.from("reel_comments").select("reel_id").in("reel_id",ids)]):[{data:[]},{data:[]}];
 const LC={},CC={},ML=new Set();(lk.data||[]).forEach(x=>{LC[x.reel_id]=(LC[x.reel_id]||0)+1;if(x.user_id===me.id)ML.add(x.reel_id)});(cm.data||[]).forEach(x=>CC[x.reel_id]=(CC[x.reel_id]||0)+1);
 M.innerHTML=`<h2>🎞 ریلز</h2><button class="btn sm" onclick="newR()">+ ریلز جدید</button>${error?`<p class="err">${esc(error.message)}</p>`:""}${R.map(r=>`<div class="card"><div class="row"><b class="grow">${esc(r.profiles?.username)}</b>${r.user_id===me.id||me.is_admin?`<button class="ic" onclick="delR(${r.id})">🗑</button>`:`<button class="ic" onclick="more('${r.user_id}')">⋯</button>`}</div>${r.kind==="video"?`<video src="${esc(r.url)}" controls playsinline loop preload="none" class="md"></video>`:`<img src="${esc(r.url)}" loading="lazy" class="md">`}<div>${esc(r.caption)}</div><div class="row" style="margin-top:8px"><button class="ic ${ML.has(r.id)?"act":""}" onclick="likeR(${r.id},this)">❤️</button><span class="mute" id="lc${r.id}" data-n="${LC[r.id]||0}">${fa(LC[r.id]||0)}</span><button class="ic" onclick="comments(${r.id})">💬</button><span class="mute">${fa(CC[r.id]||0)}</span></div></div>`).join("")||'<p class="mute">اولین ریلز را شما بگذارید</p>'}`};
-function newR(){sheet(`<h3>🎞 ریلز جدید</h3><label class="btn ghost">📷 انتخاب عکس یا ویدیو<input id="rf" type="file" accept="image/*,video/*" hidden onchange="$('#rn').textContent=this.files[0]?.name||''"></label><div id="rn" class="mute"></div><input id="rc" maxlength="120" placeholder="توضیح کوتاه..."><div class="mute" style="font-size:12px">ویدیو حداکثر ۲۵ مگابایت. عکس خودکار فشرده می‌شود.</div><div id="re" class="err"></div><button class="btn" onclick="postR()">انتشار</button><button class="btn ghost" onclick="X()">انصراف</button>`)}
+function newR(){sheet(`<h3>🎞 ریلز جدید</h3><label class="btn ghost">📷 انتخاب عکس یا ویدیو<input id="rf" type="file" accept="image/*,video/*" hidden onchange="$('#rn').textContent=this.files[0]?.name||''"></label><div id="rn" class="mute"></div><input id="rc" maxlength="120" placeholder="توضیح کوتاه..."><div class="mute" style="font-size:12px">ویدیو حداکثر ۲۵ مگابایت.</div><div id="re" class="err"></div><button class="btn" onclick="postR()">انتشار</button><button class="btn ghost" onclick="X()">انصراف</button>`)}
 const shrink=(f,mx=900)=>new Promise(r=>{const im=new Image();im.onload=()=>{const k=Math.min(1,mx/Math.max(im.width,im.height)),c=document.createElement("canvas");c.width=im.width*k;c.height=im.height*k;c.getContext("2d").drawImage(im,0,0,c.width,c.height);c.toBlob(r,"image/jpeg",.7)};im.src=URL.createObjectURL(f)});
 async function postR(){const f=$("#rf").files[0],e=$("#re");if(!f)return e.textContent="فایل انتخاب کنید";const vid=f.type.startsWith("video/");if(!vid&&!f.type.startsWith("image/"))return e.textContent="فقط عکس یا ویدیو";if(vid&&f.size>25e6)return e.textContent="حداکثر ۲۵ مگابایت";e.textContent="در حال ارسال...";
 const ext=vid?(f.name.split(".").pop()||"mp4").toLowerCase().replace(/[^a-z0-9]/g,""):"jpg",body=vid?f:await shrink(f),path=`${me.id}/${Date.now()}.${ext}`;
 const up=await SB.storage.from("media").upload(path,body,{contentType:vid?f.type:"image/jpeg"});if(up.error)return e.textContent="آپلود نشد: "+up.error.message;
 await SB.from("reels").insert({user_id:me.id,url:SB.storage.from("media").getPublicUrl(path).data.publicUrl,kind:vid?"video":"image",caption:$("#rc").value});X();go("reels")}
 async function delR(id){await SB.from("reels").delete().eq("id",id);go("reels")}
+async function likeR(id,b){const a=!b.classList.contains("act");const r=a?await SB.from("reel_likes").upsert({reel_id:id,user_id:me.id},{ignoreDuplicates:true}):await SB.from("reel_likes").delete().eq("reel_id",id).eq("user_id",me.id);if(r.error)return toast("خطا: "+r.error.message);b.classList.toggle("act",a);const c=$("#lc"+id);c.dataset.n=Math.max(0,+c.dataset.n+(a?1:-1));c.textContent=fa(c.dataset.n)}
+const cmt=c=>`<div class="card" style="margin:6px 0;padding:10px"><b>${esc(c.profiles?.username||me.username)}</b>${c.user_id===me.id||me.is_admin?` <button class="ic" style="width:28px;height:28px;font-size:12px" onclick="delC(${c.id},${c.reel_id})">🗑</button>`:""}<div>${esc(c.body)}</div></div>`;
+async function comments(id){X();const {data}=await SB.from("reel_comments").select("*,profiles!reel_comments_user_id_fkey(username)").eq("reel_id",id).order("id").limit(100);sheet(`<h3>💬 نظرها</h3><div style="max-height:45vh;overflow:auto;text-align:right">${(data||[]).map(cmt).join("")||'<p class="mute">اولین نظر را بنویسید</p>'}</div><input id="ci" maxlength="300" placeholder="نظر شما..."><button class="btn" onclick="addC(${id})">ارسال</button><button class="btn ghost" onclick="X();go('reels')">بستن</button>`)}
+async function addC(id){const t=$("#ci").value.trim();if(!t)return;const {error}=await SB.from("reel_comments").insert({reel_id:id,user_id:me.id,body:t});if(error)return toast("ارسال نشد: "+error.message);comments(id)}
+async function delC(c,r){await SB.from("reel_comments").delete().eq("id",c);comments(r)}
 
+// ================= پروفایل =================
 V.profile=async M=>{
     M.innerHTML=`<div class="card" style="text-align:center">${av(me)}<label class="mute" style="cursor:pointer;display:block;margin:8px">📷 تغییر عکس پروفایل<input type="file" accept="image/*" hidden onchange="setAv(this)"></label><h2>${esc(me.username)}، ${fa(me.age)}</h2><div class="mute">${me.zone==="girls"?"🌸 Girls Zone":"💎 Boys Zone"}</div>
     <button class="btn sm ghost" style="margin-top:10px" onclick="changeUsername()">✏️ تغییر نام کاربری</button>
     </div>
     <div class="card"><b>درباره من</b><textarea id="bio" rows="3" maxlength="150">${esc(me.bio)}</textarea><button class="btn" onclick="saveBio()">ذخیره</button></div>
-    <div class="card"><b>💞 وضعیت رابطه</b><div class="tabs"><button class="${me.rel==="taken"?"":"on"}" onclick="setRel('single')">💘 مجرد</button><button class="${me.rel==="taken"?"on":""}" onclick="setRel('taken')">💍 در رابطه‌ام</button></div><div class="mute">در رابطه: پروفایل شما در کشف دیده نمی‌شود. کات کردید؟ «مجرد» را بزنید.</div></div>
+    <div class="card"><b>💞 وضعیت رابطه</b><div class="tabs"><button class="${me.rel==="taken"?"":"on"}" onclick="setRel('single')">💘 مجرد</button><button class="${me.rel==="taken"?"on":""}" onclick="setRel('taken')">💍 در رابطه‌ام</button></div></div>
     <div id="blocked-list-container"></div>
     <button class="btn ghost" onclick="SB.auth.signOut().then(()=>location.reload())">خروج</button><button class="btn ghost" onclick="delMe(this)">🗑 حذف حساب و اطلاعات</button>`;
     
-    // تایید ویدیویی
     const profileCard = M.querySelector('.card');
     if (profileCard) {
         const verifyBtn = document.createElement('div');
@@ -143,7 +216,6 @@ V.profile=async M=>{
         profileCard.appendChild(verifyBtn);
     }
 
-    // لیست بلاک شده‌ها
     const { data: blk } = await SB.from("blocks").select("blocked, profiles!blocks_blocked_fkey(username)").eq("blocker", me.id);
     if (blk && blk.length > 0) {
         let blockHtml = `<div class="card"><b style="color:#ff3d8b">🚫 کاربران بلاک شده</b><div style="margin-top:10px">`;
@@ -156,60 +228,47 @@ V.profile=async M=>{
         if (logoutBtn) logoutBtn.insertAdjacentHTML('beforebegin', blockHtml);
     }
 }
-
-// توابع کمکی پروفایل
 async function saveBio(){await SB.from("profiles").update({bio:$("#bio").value}).eq("id",me.id);me.bio=$("#bio").value;toast("ذخیره شد ✅")}
 async function setRel(r){await SB.from("profiles").update({rel:r}).eq("id",me.id);me.rel=r;toast(r==="taken"?"💍 مبارک! پروفایل مخفی شد":"💘 دوباره مجرد شدید");go("profile")}
 async function delMe(b){if(!b.dataset.s){b.dataset.s=1;b.textContent="⚠️ برای تأیید دوباره بزنید";return}await SB.from("profiles").delete().eq("id",me.id);await SB.auth.signOut();location.reload()}
 async function setAv(i){const f=i.files[0];if(!f||!f.type.startsWith("image/"))return;toast("در حال ارسال...");const b=await shrink(f,320),path=`${me.id}/avatar-${Date.now()}.jpg`,up=await SB.storage.from("media").upload(path,b,{contentType:"image/jpeg"});if(up.error)return toast("آپلود نشد: "+up.error.message);const url=SB.storage.from("media").getPublicUrl(path).data.publicUrl,r=await SB.from("profiles").update({avatar:url}).eq("id",me.id);if(r.error)return toast("ذخیره نشد: "+r.error.message);me.avatar=url;toast("✅ عکس تغییر کرد");go("profile")}
-async function changeUsername() {
-    sheet(`<h3>تغییر نام کاربری</h3>
-        <input id="newUname" placeholder="نام کاربری جدید (انگلیسی)" maxlength="20">
-        <div class="mute" style="font-size:11px;margin-bottom:10px">نام کاربری فقط می‌تواند شامل حروف انگلیسی و عدد باشد.</div>
-        <button class="btn" onclick="saveUsernameFinal()">ذخیره</button>
-        <button class="btn ghost" onclick="X()">انصراف</button>
-    `);
-}
+function changeUsername() { sheet(`<h3>تغییر نام کاربری</h3><input id="newUname" placeholder="نام کاربری جدید (انگلیسی)" maxlength="20"><button class="btn" onclick="saveUsernameFinal()">ذخیره</button><button class="btn ghost" onclick="X()">انصراف</button>`); }
 async function saveUsernameFinal() {
     const newName = document.getElementById("newUname").value.trim();
     if (!/^[A-Za-z0-9_]{3,20}$/.test(newName)) return toast("نام کاربری نامعتبر است");
     const { error } = await SB.from("profiles").update({ username: newName }).eq("id", me.id);
     if (error) { if (error.message.includes("duplicate")) return toast("این نام قبلاً گرفته شده است"); return toast("خطا: " + error.message); }
-    me.username = newName; X(); toast("✅ نام کاربری با موفقیت تغییر کرد"); go("profile");
+    me.username = newName; X(); toast("✅ نام کاربری تغییر کرد"); go("profile");
 }
-
-// تایید ویدیویی
 function showVerifyVideo() {
-    sheet(`<h3>🎥 تایید هویت</h3>
-        <div class="mute" style="margin-bottom:10px;text-align:right">برای جلوگیری از جعل جنسیت، لطفاً یک ویدیوی کوتاه (حداکثر ۱۰ ثانیه) از خودتان ضبط کنید و بگویید "من [نام کاربری] هستم و [دختر/پسر] هستم". سپس ویدیو را آپلود کنید تا مدیریت آن را بررسی کند.</div>
-        <label class="btn ghost" style="display:block;padding:20px;border:2px dashed #3a2561">
-            📁 انتخاب ویدیو از گالری
-            <input type="file" accept="video/*" style="display:none" onchange="uploadVerifyVideo(this)">
-        </label>
-        <button class="btn ghost" onclick="X()">انصراف</button>
-    `);
+    sheet(`<h3>🎥 تایید هویت</h3><div class="mute" style="margin-bottom:10px;text-align:right">لطفاً یک ویدیوی کوتاه از خودتان ضبط کنید و بگویید "من [نام کاربری] هستم و [دختر/پسر] هستم". سپس آپلود کنید.</div><label class="btn ghost" style="display:block;padding:20px;border:2px dashed #3a2561">📁 انتخاب ویدیو از گالری<input type="file" accept="video/*" style="display:none" onchange="uploadVerifyVideo(this)"></label><button class="btn ghost" onclick="X()">انصراف</button>`);
 }
 async function uploadVerifyVideo(input) {
     const file = input.files[0]; if (!file) return;
     if (file.size > 20 * 1024 * 1024) return toast("حجم ویدیو باید کمتر از ۲۰ مگابایت باشد");
-    X(); toast("در حال آپلود ویدیو... لطفاً صبر کنید");
+    X(); toast("در حال آپلود ویدیو...");
     const path = `verify/${me.id}/${Date.now()}.mp4`;
     const up = await SB.storage.from("media").upload(path, file, {contentType: file.type});
     if (up.error) return toast("خطا در آپلود: " + up.error.message);
     const url = SB.storage.from("media").getPublicUrl(path).data.publicUrl;
     const { error } = await SB.from("profiles").update({ verify_video: url }).eq("id", me.id);
     if (error) return toast("خطا در ثبت: " + error.message);
-    me.verify_video = url; toast("✅ ویدیو ارسال شد. منتظر تایید مدیریت باشید."); go("profile");
+    me.verify_video = url; toast("✅ ویدیو ارسال شد."); go("profile");
 }
 
-// پنل ادمین
+// ================= پنل ادمین =================
 V.admin=async M=>{
     if(!me.is_admin)return M.innerHTML='<p class="err">شما مدیر نیستید</p>';
     const [r,u]=await Promise.all([SB.from("reports").select("*,t:profiles!reports_target_fkey(username)").eq("status","new").order("id",{ascending:false}),SB.from("profiles").select("id,username,age,zone,banned,created_at").order("created_at",{ascending:false}).limit(30)]);
     
-    M.innerHTML=`<h2>🛡 پنل مدیریت و تایید هویت</h2>
+    M.innerHTML=`<h2>🛡 پنل مدیریت</h2>
     <div id="pending-verifications"><p class="mute">در حال بارگذاری...</p></div>
-    ${r.error?`<p class="err">${esc(r.error.message)}</p>`:""}<div class="card"><b>${fa((r.data||[]).length)}</b> گزارش جدید • <b>${fa((u.data||[]).length)}</b> کاربر</div><h3>گزارش‌ها</h3>${(r.data||[]).map(x=>`<div class="card"><b>${esc(x.t?.username)}</b> ${/۱۸|کلاهبرداری/.test(x.reason)?"🔴":""}<div class="mute">دلیل: ${esc(x.reason)} • ${new Date(x.created_at).toLocaleString("fa-IR")}</div><div class="acts"><button class="btn ghost sm" onclick="rAct(${x.id},'${x.target}','dismissed')">رد</button><button class="btn ghost sm" onclick="rAct(${x.id},'${x.target}','warned')">هشدار</button><button class="btn sm" onclick="rAct(${x.id},'${x.target}','banned')">🚫 بن</button></div></div>`).join("")||'<p class="mute">گزارشی نیست ✅</p>'}<h3>کاربران</h3>${(u.data||[]).filter(x=>x.id!==me.id).map(x=>`<div class="card row"><div class="grow"><b>${esc(x.username)}</b> <span class="mute">${fa(x.age)} • ${x.zone}</span></div><button class="btn sm ${x.banned?"ghost":""}" onclick="ban('${x.id}',${!x.banned})">${x.banned?"✅ رفع بن":"🚫 بن"}</button></div>`).join("")}`;
+    <div id="reports-container">
+        <div class="card"><b>${fa((r.data||[]).length)}</b> گزارش جدید • <b>${fa((u.data||[]).length)}</b> کاربر</div>
+        <h3>گزارش‌ها</h3>
+        ${(r.data||[]).map(x=>`<div class="card"><b>${esc(x.t?.username)}</b> ${/۱۸|کلاهبرداری/.test(x.reason)?"🔴":""}<div class="mute">دلیل: ${esc(x.reason)} • ${new Date(x.created_at).toLocaleString("fa-IR")}</div><div class="acts"><button class="btn ghost sm" onclick="rAct(${x.id},'${x.target}','dismissed')">رد</button><button class="btn ghost sm" onclick="rAct(${x.id},'${x.target}','warned')">هشدار</button><button class="btn sm" onclick="rAct(${x.id},'${x.target}','banned')">🚫 بن</button></div></div>`).join("")||'<p class="mute">گزارشی نیست ✅</p>'}
+    </div>
+    <h3>کاربران</h3>${(u.data||[]).filter(x=>x.id!==me.id).map(x=>`<div class="card row"><div class="grow"><b>${esc(x.username)}</b> <span class="mute">${fa(x.age)} • ${x.zone}</span></div><button class="btn sm ${x.banned?"ghost":""}" onclick="ban('${x.id}',${!x.banned})">${x.banned?"✅ رفع بن":"🚫 بن"}</button></div>`).join("")}`;
 
     const { data: pending } = await SB.from("profiles").select("id, username, zone, verify_video").not("verify_video", "is", null).eq("is_verified", false);
     const listDiv = document.getElementById("pending-verifications");
@@ -218,10 +277,7 @@ V.admin=async M=>{
             <div class="card" style="text-align:right; background:#241441">
                 <b>${esc(u.username)}</b> (${u.zone === 'girls' ? 'دختر' : 'پسر'})
                 <video src="${esc(u.verify_video)}" controls style="width:100%;max-height:200px;border-radius:10px;margin:10px 0"></video>
-                <div class="row">
-                    <button class="btn sm" style="background:#34e57a; flex:1" onclick="approveUser('${u.id}')">✅ تایید حساب</button>
-                    <button class="btn sm ghost" style="flex:1; color:#ff3d8b" onclick="rejectUser('${u.id}')">❌ رد کردن</button>
-                </div>
+                <div class="row"><button class="btn sm" style="background:#34e57a; flex:1" onclick="approveUser('${u.id}')">✅ تایید</button><button class="btn sm ghost" style="flex:1; color:#ff3d8b" onclick="rejectUser('${u.id}')">❌ رد</button></div>
             </div>
         `).join("");
     } else {
@@ -229,33 +285,48 @@ V.admin=async M=>{
     }
 };
 async function approveUser(id) { await SB.from("profiles").update({ is_verified: true }).eq("id", id); toast("✅ کاربر تایید شد"); go("admin"); }
-async function rejectUser(id) { await SB.from("profiles").update({ verify_video: null }).eq("id", id); await SB.from("messages").insert({from_id: me.id, to_id: id, body: "⚠️ اخطار مدیریت: ویدیوی تایید هویت شما رد شد. لطفاً یک ویدیوی واضح‌تر از خودتان ارسال کنید."}); toast("❌ ویدیو رد شد"); go("admin"); }
+async function rejectUser(id) { await SB.from("profiles").update({ verify_video: null }).eq("id", id); await SB.from("messages").insert({from_id: me.id, to_id: id, body: "⚠️ اخطار مدیریت: ویدیوی تایید هویت شما رد شد. لطفاً یک ویدیوی واضح‌تر ارسال کنید."}); toast("❌ ویدیو رد شد"); go("admin"); }
 async function ban(id,b){const r=await SB.rpc(b?"ban_user":"unban_user",{u:id});if(r.error)return toast("خطا: "+r.error.message);toast(b?"🚫 بن شد":"✅ رفع بن شد");go("admin")}
-async function rAct(id,t,s){if(s==="banned")await SB.rpc("ban_user",{u:t}); if(s==="warned"){await SB.from("messages").insert({from_id: me.id, to_id: t, body: "⚠️ اخطار از طرف مدیریت: شما به دلیل نقض قوانین گزارش شده‌اید. لطفاً قوانین را رعایت کنید. در صورت تکرار، حساب شما مسدود خواهد شد."});} await SB.from("reports").update({status:s}).eq("id",id);go("admin")}
+async function rAct(id,t,s){if(s==="banned")await SB.rpc("ban_user",{u:t}); if(s==="warned"){await SB.from("messages").insert({from_id: me.id, to_id: t, body: "⚠️ اخطار از طرف مدیریت: شما به دلیل نقض قوانین گزارش شده‌اید. لطفاً قوانین را رعایت کنید."});} await SB.from("reports").update({status:s}).eq("id",id);go("admin")}
 
-// سایر توابع
+// ================= گزارش‌ها و بلاک =================
 function msgMenu(id){sheet(`<h3>پیام شما</h3><button class="btn" onclick="editMsg('${id}')">✏️ ویرایش</button><button class="btn ghost" onclick="delMsg('${id}')">🗑 حذف</button><button class="btn ghost" onclick="X()">انصراف</button>`)}
 function editMsg(id){const d=document.getElementById(id);X();sheet(`<h3>ویرایش پیام</h3><textarea id="ei" rows="3" maxlength="1000"></textarea><button class="btn" onclick="saveEdit('${id}')">ذخیره</button><button class="btn ghost" onclick="X()">انصراف</button>`);$("#ei").value=d._m.body}
 async function saveEdit(id){const d=document.getElementById(id),t=$("#ei").value.trim(),g=id[0]==="g";if(!t)return;const {data,error}=await SB.from(g?"group_messages":"messages").update({body:t,edited:true}).eq("id",d._m.id).select().single();X();if(error)return toast("ویرایش نشد: "+error.message);data.profiles=d._m.profiles;draw(d,data,d._name,g,true)}
 async function delMsg(id){const d=document.getElementById(id),g=id[0]==="g";const {data,error}=await SB.from(g?"group_messages":"messages").update({deleted:true,body:""}).eq("id",d._m.id).select().single();X();if(error)return toast("حذف نشد: "+error.message);draw(d,data,d._name,g,true)}
-async function likeR(id,b){const a=!b.classList.contains("act");const r=a?await SB.from("reel_likes").upsert({reel_id:id,user_id:me.id},{ignoreDuplicates:true}):await SB.from("reel_likes").delete().eq("reel_id",id).eq("user_id",me.id);if(r.error)return toast("خطا: "+r.error.message);b.classList.toggle("act",a);const c=$("#lc"+id);c.dataset.n=Math.max(0,+c.dataset.n+(a?1:-1));c.textContent=fa(c.dataset.n)}
-const cmt=c=>`<div class="card" style="margin:6px 0;padding:10px"><b>${esc(c.profiles?.username||me.username)}</b>${c.user_id===me.id||me.is_admin?` <button class="ic" style="width:28px;height:28px;font-size:12px" onclick="delC(${c.id},${c.reel_id})">🗑</button>`:""}<div>${esc(c.body)}</div></div>`;
-async function comments(id){X();const {data}=await SB.from("reel_comments").select("*,profiles!reel_comments_user_id_fkey(username)").eq("reel_id",id).order("id").limit(100);sheet(`<h3>💬 نظرها</h3><div style="max-height:45vh;overflow:auto;text-align:right">${(data||[]).map(cmt).join("")||'<p class="mute">اولین نظر را بنویسید</p>'}</div><input id="ci" maxlength="300" placeholder="نظر شما..."><button class="btn" onclick="addC(${id})">ارسال</button><button class="btn ghost" onclick="X();go('reels')">بستن</button>`)}
-async function addC(id){const t=$("#ci").value.trim();if(!t)return;const {error}=await SB.from("reel_comments").insert({reel_id:id,user_id:me.id,body:t});if(error)return toast("ارسال نشد: "+error.message);comments(id)}
-async function delC(c,r){await SB.from("reel_comments").delete().eq("id",c);comments(r)}
 
-// گزارش/بلاک
-function more(id){sheet(`<h3>مدیریت کاربر</h3><button class="btn ghost" onclick="unblk('${id}')">🔓 آنبلاک کردن (رفع بلاک)</button><button class="btn" onclick="blk('${id}')">🚫 بلاک کردن</button><div class="mute" style="margin-top:10px">گزارش کاربر:</div>${["مزاحمت","عکس نامناسب","کلاهبرداری","زیر ۱۸ سال"].map(r=>`<button class="btn ghost" onclick="rep('${id}','${r}')">🚩 ${r}</button>`).join("")}<button class="btn ghost" onclick="X()">انصراف</button>`)}
+function more(id){sheet(`<h3>مدیریت کاربر</h3><button class="btn ghost" onclick="unblk('${id}')">🔓 آنبلاک کردن</button><button class="btn" onclick="blk('${id}')">🚫 بلاک کردن</button><div class="mute" style="margin-top:10px">گزارش کاربر:</div>${["مزاحمت","عکس نامناسب","کلاهبرداری","زیر ۱۸ سال"].map(r=>`<button class="btn ghost" onclick="rep('${id}','${r}')">🚩 ${r}</button>`).join("")}<button class="btn ghost" onclick="X()">انصراف</button>`)}
 async function unblk(id){const r = await SB.from("blocks").delete().eq("blocker", me.id).eq("blocked", id);if(r.error) return toast("خطا: " + r.error.message);toast("✅ کاربر آنبلاک شد");X();go("discover");}
 async function blk(id){await SB.from("blocks").insert({blocker:me.id,blocked:id});X();toast("🚫 بلاک شد");go(cur)}
-async function rep(id,r){await SB.from("reports").insert({reporter:me.id,target:id,reason:r});X();toast("✅ گزارش ثبت شد")}
+async function rep(id,r){
+    let msgText = "بدون پیام";
+    const msgs = document.querySelectorAll('#ms .m');
+    if (msgs.length > 0) msgText = msgs[msgs.length - 1].innerText || "رسانه";
+    const res = await SB.from("reports").insert({reporter:me.id,target:id,reason:r,message_content:msgText});
+    if(res.error)return toast("خطا: "+res.error.message);
+    X();toast("✅ گزارش ثبت شد");
+}
 function showChatMenu(id, title) { sheet(`<h3>مدیریت: ${esc(title)}</h3><div class="mute" style="margin-bottom:10px">گزارش تخلف:</div>${["مزاحمت","عکس نامناسب","کلاهبرداری","زیر ۱۸ سال"].map(r=>`<button class="btn ghost" onclick="rep('${id}','${r}')">🚩 ${r}</button>`).join("")}<button class="btn ghost" onclick="X()">انصراف</button>`); }
-function showGroupSettings(groupName) { sheet(`<h3>تنظیمات گروه</h3><button class="btn ghost" onclick="deleteGroupByName('${esc(groupName)}')">🗑 حذف گروه</button><button class="btn" onclick="X()">بستن</button>`); }
-async function deleteGroupByName(name) { X(); sheet(`<h3 style="color:#ff3d8b">⚠️ حذف گروه</h3><p class="mute">آیا مطمئن هستید که می‌خواهید گروه "${esc(name)}" را برای همیشه حذف کنید؟</p><button class="btn" style="background:#ff3d8b" onclick="confirmDeleteGroup('${esc(name)}')">بله، حذف کن</button><button class="btn ghost" onclick="X()">انصراف</button>`); }
-async function confirmDeleteGroup(name) { const { error } = await SB.from("groups").delete().eq("name", name); if (error) return toast("خطا در حذف: " + error.message); X(); closeChat(); toast("✅ گروه با موفقیت حذف شد"); go("groups"); }
-function uploadGroupImg(gid) { const input = document.createElement('input'); input.type = 'file'; input.accept = 'image/*'; input.onchange = async (e) => { const file = e.target.files[0]; if (!file) return; toast("در حال ارسال عکس..."); const body = await shrink(file, 800); const path = `groups/${gid}/${Date.now()}.jpg`; const up = await SB.storage.from("media").upload(path, body, {contentType: "image/jpeg"}); if (up.error) return toast("خطا در آپلود: " + up.error.message); const url = SB.storage.from("media").getPublicUrl(path).data.publicUrl; await SB.from("group_messages").insert({group_id: gid, user_id: me.id, body: "🖼️" + url}); }; input.click(); }
+function showGroupReport(groupId) {
+    sheet(`<h3>مدیریت گروه</h3><div class="mute" style="margin-bottom:10px">گزارش تخلف گروه:</div>${["مزاحمت","عکس نامناسب","کلاهبرداری","زیر ۱۸ سال"].map(r=>`<button class="btn ghost" onclick="repGroup('${groupId}','${r}')">🚩 ${r}</button>`).join("")}<button class="btn ghost" onclick="X()">انصراف</button>`);
+}
+async function repGroup(groupId, reason) {
+    await SB.from("reports").insert({reporter: me.id, target: me.id, reason: `گزارش گروه ${groupId} - دلیل: ${reason}`, message_content: "گزارش گروه"});
+    X(); toast("✅ گزارش گروه ثبت شد.");
+}
 
-// مدیریت دکمه بک و آنلاین
+// ================= اشتراک‌گذاری و بک =================
+function shareApp() {
+    const appLink = "https://shujadinhaidary879-rgb.github.io/My-life/";
+    const shareText = "به اپلیکیشن My Life بپیوند! 💜";
+    if (navigator.share) {
+        navigator.share({ title: 'My Life', text: shareText, url: appLink });
+    } else {
+        const tempInput = document.createElement("input"); tempInput.value = appLink; document.body.appendChild(tempInput); tempInput.select(); document.execCommand("copy"); document.body.removeChild(tempInput);
+        toast("✅ لینک کپی شد!");
+    }
+}
+
 window.addEventListener('popstate', function(event) { if (typeof cur !== 'undefined' && cur !== 'discover') { if (document.getElementById('chat')) { if (typeof closeChat === 'function') closeChat(); } else { go('discover'); } history.pushState(null, null, location.href); } });
 history.pushState(null, null, location.href);
 document.addEventListener('click', function(e) { const avatar = e.target.closest('.av'); if (avatar) { const bgImage = avatar.style.backgroundImage; if (bgImage && bgImage !== 'none') { const url = bgImage.slice(5, -2); const overlay = document.createElement('div'); overlay.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,0.85);z-index:9999;display:flex;justify-content:center;align-items:center;cursor:zoom-out;backdrop-filter:blur(5px);'; const bigImg = document.createElement('img'); bigImg.src = url; bigImg.style.cssText = 'max-width:90%;max-height:90%;border-radius:20px;box-shadow:0 0 20px rgba(0,0,0,0.5);object-fit:contain;'; overlay.appendChild(bigImg); document.body.appendChild(overlay); overlay.onclick = () => overlay.remove(); } } });
@@ -268,416 +339,5 @@ setInterval(() => { if (typeof me !== 'undefined' && me && me.id) { SB.from("pro
     navigator.serviceWorker.register('sw.js');
   }
 </script>
-    <script>
-// --- اصلاحیه: ورود و ثبت‌نام با ایمیل واقعی ---
-const originalAuthUI = authUI;
-window.authUI = function(m, msg="") {
-    const su = m === "signup";
-    $("#app").innerHTML = `<main>
-        <div class="hero"><div class="heart">💜</div><div class="logo">My Life</div><p class="mute">فقط برای ۱۸ سال به بالا</p></div>
-        
-        ${su ? `<input id="e_mail" type="email" placeholder="ایمیل واقعی (برای امنیت)" autocomplete="email">` : `<input id="e_mail" type="email" placeholder="ایمیل خود را وارد کنید" autocomplete="email">`}
-        
-        <input id="u" placeholder="نام کاربری (انگلیسی، ۳ تا ۲۰ حرف)" autocapitalize="none" autocomplete="username">
-        
-        ${su ? `
-            <input id="a" type="number" inputmode="numeric" placeholder="سن (حداقل ۱۸)">
-            <select id="z"><option value="girls">🌸 Girls Zone - دختر</option><option value="boys">💎 Boys Zone - پسر</option></select>
-            <label class="card ck"><input id="ok" type="checkbox"><span>۱۸ سال یا بیشتر دارم و قوانین را می‌پذیرم</span></label>
-        ` : ""}
-        
-        <input id="p" type="password" placeholder="رمز عبور (حداقل ۸ حرف)" autocomplete="current-password">
-        <div id="e" class="err">${msg}</div>
-        
-        <button class="btn" onclick="doAuthNew(${su})">${su ? "ثبت‌نام" : "ورود"}</button>
-        <button class="btn ghost" onclick="authUI('${su ? "login" : "signup"}')">${su ? "حساب دارم" : "حساب ندارم"}</button>
-        <p class="mute" style="text-align:center;font-size:12px">با ایمیل واقعی ثبت‌نام کنید تا اکانت شما امن باشد.</p>
-    </main>`;
-}
-
-async function doAuthNew(su) {
-    const email = $("#e_mail").value.trim();
-    const u = $("#u").value.trim();
-    const p = $("#p").value;
-    const e = $("#e");
-
-    if(!email || !email.includes("@")) return e.textContent = "ایمیل معتبر وارد کنید";
-    if(!/^[A-Za-z0-9_]{3,20}$/.test(u)) return e.textContent = "نام کاربری: فقط حروف انگلیسی، عدد و _ (۳ تا ۲۰ حرف)";
-    if(p.length < 8) return e.textContent = "رمز حداقل ۸ حرف باشد";
-
-    if (su) {
-        const a = +$("#a").value;
-        if (!a || a < 18) return e.textContent = "این برنامه فقط برای بالای ۱۸ سال است";
-        if (!$("#ok").checked) return e.textContent = "تایید سنی و قوانین لازم است";
-
-        const { data, error } = await SB.auth.signUp({ email: email, password: p });
-        if (error) return e.textContent = error.message;
-        
-        if (!data.session) {
-            $("#app").innerHTML = `<main>
-                <div class="hero"><div class="heart">💜</div><div class="logo">My Life</div></div>
-                <div class="card" style="text-align:center; border-color:#34e57a">
-                    <h2 style="color:#34e57a">✅ ثبت‌نام موفق!</h2>
-                    <p>یک لینک تایید به ایمیل <b>${esc(email)}</b> ارسال شد.</p>
-                    <p class="mute">لطفاً به ایمیل خود بروید، پوشه Spam را هم چک کنید، و روی لینک تایید کلیک کنید. سپس دکمه ورود را بزنید.</p>
-                    <button class="btn" onclick="authUI('login')">بازگشت به صفحه ورود</button>
-                </div>
-            </main>`;
-            return;
-        }
-
-        const r = await SB.from("profiles").insert({ 
-            id: data.user.id, 
-            username: u, 
-            age: a, 
-            zone: $("#z").value, 
-            bio: "سلام! من تازه عضو My Life شدم 💜" 
-        });
-        if (r.error) { await SB.auth.signOut(); return e.textContent = r.error.message; }
-        
-        return load(data.user.id);
-    }
-
-    const { data, error } = await SB.auth.signInWithPassword({ email: email, password: p });
-    if (error) return e.textContent = "ایمیل یا رمز عبور اشتباه است";
-    load(data.user.id);
-}
-// ==========================================
-<script>
-// ==========================================
-// نسخه نهایی: ذخیره و نمایش متن گزارش‌ها
-// ==========================================
-
-// ۱. ذخیره گزارش همراه با متن پیام
-window.rep = async function(targetId, reason) {
-    // گرفتن متن آخرین پیام در چت
-    let msgText = "بدون پیام";
-    const msgs = document.querySelectorAll('#ms .m');
-    if (msgs.length > 0) {
-        msgText = msgs[msgs.length - 1].innerText || "پیام حاوی عکس/ویدیو";
-    }
-
-    const r = await SB.from("reports").insert({
-        reporter: me.id, 
-        target: targetId, 
-        reason: reason,
-        message_content: msgText
-    });
-    if(r.error) return toast("خطا: " + r.error.message);
-    X();
-    toast("✅ گزارش با متن پیام ثبت شد.");
-}
-
-// ۲. نمایش گزارش‌ها در پنل ادمین
-const originalAdminFinal = V.admin;
-window.V.admin = async function(M) {
-    await originalAdminFinal(M);
-
-    // واکشی گزارش‌های جدید
-    const { data: reports } = await SB.from("reports")
-        .select("*, t:profiles!reports_target_fkey(username)")
-        .eq("status", "new")
-        .order("id", {ascending: false});
-
-    if (reports && reports.length > 0) {
-        let newHtml = `<h3 style="color:#ff3d8b">گزارش‌های جدید با متن</h3>`;
-        
-        reports.forEach(x => {
-            const targetName = x.t ? x.t.username : "ناشناس";
-            const msgText = x.message_content ? x.message_content : "پیام ثبت نشده";
-            
-            newHtml += `
-                <div class="card" style="border-right: 4px solid #ff3d8b; margin-bottom: 10px">
-                    <b>هدف: ${esc(targetName)}</b><br>
-                    <span class="mute">دلیل: ${esc(x.reason)}</span>
-                    <div style="background:#241441; padding:10px; margin:10px 0; border-radius:10px; font-style:italic">
-                        💬 "${esc(msgText)}"
-                    </div>
-                    <div class="acts">
-                        <button class="btn ghost sm" onclick="rAct(${x.id},'${x.target}','dismissed')">رد</button>
-                        <button class="btn sm" style="background:#ff3d8b" onclick="rAct(${x.id},'${x.target}','banned')">🚫 بن</button>
-                    </div>
-                </div>
-            `;
-        });
-
-        // جایگزینی بخش گزارش‌های قبلی با این بخش جدید
-        const h3s = M.querySelectorAll('h3');
-        for (let h of h3s) {
-            if (h.textContent.includes("گزارش")) {
-                // پاک کردن گزارش‌های قدیمی
-                let next = h.nextElementSibling;
-                while (next && next.tagName !== 'H3') {
-                    const toRemove = next;
-                    next = next.nextElementSibling;
-                    toRemove.remove();
-                }
-                // قرار دادن گزارش‌های جدید
-                h.insertAdjacentHTML('afterend', newHtml);
-                h.style.display = 'none'; // مخفی کردن تیتر قبلی
-                break;
-            }
-        }
-    }
-}
-</script>
-    <script>
-// --- قابلیت اشتراک‌گذاری اپلیکیشن ---
-// این کد یک دکمه به نوار بالای برنامه اضافه می‌کند
-document.addEventListener("DOMContentLoaded", function() {
-    // منتظر می‌مانیم تا صفحه اصلی برنامه لود شود
-    const checkExist = setInterval(function() {
-        const topBar = document.querySelector('.top');
-        if (topBar) {
-            // اگر دکمه قبلاً اضافه نشده بود
-            if (!document.getElementById('share-btn')) {
-                const shareBtn = document.createElement('button');
-                shareBtn.id = 'share-btn';
-                shareBtn.className = 'ic';
-                shareBtn.innerHTML = '🔗'; // یا آیکون اشتراک‌گذاری
-                shareBtn.style.marginRight = '10px';
-                shareBtn.onclick = shareApp;
-                
-                // اضافه کردن دکمه به سمت چپ نوار بالا
-                topBar.insertBefore(shareBtn, topBar.firstChild);
-            }
-            clearInterval(checkExist); // توقف بررسی پس از پیدا شدن نوار
-        }
-    }, 1000); // هر ۱ ثانیه چک می‌کند
-});
-
-function shareApp() {
-    const appLink = "https://shujadinhaidary879-rgb.github.io/My-life/"; // لینک سایت شما
-    const shareText = "به اپلیکیشن My Life بپیوند! جای خوبی برای پیدا کردن دوستان جدید 💜";
-
-    if (navigator.share) {
-        // استفاده از API اشتراک‌گذاری مرورگر (روی اکثر گوشی‌های مدرن کار می‌کند)
-        navigator.share({
-            title: 'My Life',
-            text: shareText,
-            url: appLink
-        }).catch((error) => console.log('خطا در اشتراک‌گذاری:', error));
-    } else {
-        // روش جایگزین برای مرورگرهایی که از این قابلیت پشتیبانی نمی‌کنند (کپی کردن لینک)
-        const tempInput = document.createElement("input");
-        tempInput.value = appLink;
-        document.body.appendChild(tempInput);
-        tempInput.select();
-        document.execCommand("copy");
-        document.body.removeChild(tempInput);
-        toast("✅ لینک دانلود کپی شد! آن را برای دوستانتان بفرستید.");
-    }
-}
-    </script>
-    <script>
-// ==========================================
-// کد جامع مدیریت (گزارش‌ها، نمایش عکس و متن، هشدار و مسدودی)
-// ==========================================
-
-// ۱. بازنویسی تابع گزارش برای ذخیره هر نوع پیام (متن، عکس، ویدیو)
-window.rep = async function(targetId, reason) {
-    let msgText = "بدون پیام";
-    let msgType = "text";
-
-    // پیدا کردن آخرین پیام در چت
-    const msgs = document.querySelectorAll('#ms .m');
-    if (msgs.length > 0) {
-        const lastMsg = msgs[msgs.length - 1];
-        // بررسی اینکه آیا پیام شامل عکس است یا نه
-        const img = lastMsg.querySelector('img');
-        if (img) {
-            msgText = img.src;
-            msgType = "image";
-        } else {
-            msgText = lastMsg.innerText || "پیام حاوی رسانه";
-        }
-    }
-
-    const r = await SB.from("reports").insert({
-        reporter: me.id, 
-        target: targetId, 
-        reason: reason,
-        message_content: msgText,
-        message_type: msgType // ذخیره نوع پیام
-    });
-    
-    if(r.error) return toast("خطا: " + r.error.message);
-    X();
-    toast("✅ گزارش با موفقیت ثبت شد.");
-}
-
-// ۲. پنل ادمین: نمایش گزارش‌ها با عکس/متن و دکمه‌های مدیریت
-const originalAdminFinal = V.admin;
-window.V.admin = async function(M) {
-    await originalAdminFinal(M);
-
-    // واکشی گزارش‌ها همراه با اسم کاربر
-    const { data: reports } = await SB.from("reports")
-        .select("*, profiles!reports_target_fkey(username)")
-        .eq("status", "new")
-        .order("id", {ascending: false});
-
-    if (reports && reports.length > 0) {
-        let newHtml = `<h3 style="color:#ff3d8b">گزارش‌های جدید</h3>`;
-        
-        reports.forEach(x => {
-            const targetName = x.profiles ? x.profiles.username : "ناشناس";
-            
-            // ساخت محتوای پیام (اگر عکس بود، عکس را نشان بده)
-            let contentHtml = "";
-            if (x.message_type === 'image') {
-                contentHtml = `<img src="${esc(x.message_content)}" style="max-width:100%; border-radius:10px; margin:10px 0;">`;
-            } else {
-                contentHtml = `<div style="background:#241441; padding:10px; border-radius:10px; margin:10px 0; font-style:italic">💬 "${esc(x.message_content)}"</div>`;
-            }
-            
-            newHtml += `
-                <div class="card" style="border-right: 4px solid #ff3d8b; margin-bottom: 10px">
-                    <b>هدف: ${esc(targetName)}</b><br>
-                    <span class="mute">دلیل: ${esc(x.reason)}</span>
-                    ${contentHtml}
-                    <div class="acts">
-                        <button class="btn ghost sm" onclick="rAct(${x.id},'${x.target}','dismissed')">رد</button>
-                        <button class="btn ghost sm" style="color:#ffcc00" onclick="rAct(${x.id},'${x.target}','warned')">⚠️ هشدار</button>
-                        <button class="btn sm" style="background:#ff3d8b" onclick="rAct(${x.id},'${x.target}','banned')">🚫 بن</button>
-                    </div>
-                </div>
-            `;
-        });
-
-        // جایگزینی بخش گزارش‌های قبلی
-        const h3s = M.querySelectorAll('h3');
-        for (let h of h3s) {
-            if (h.textContent.includes("گزارش")) {
-                let next = h.nextElementSibling;
-                while (next && next.tagName !== 'H3') {
-                    const toRemove = next;
-                    next = next.nextElementSibling;
-                    toRemove.remove();
-                }
-                h.insertAdjacentHTML('afterend', newHtml);
-                h.style.display = 'none'; 
-                break;
-            }
-        }
-    }
-}
-
-// ۳. اصلاح سیستم هشدار (ارسال پیام واقعی)
-const finalRAct = rAct;
-window.rAct = async function(id, t, s) {
-    if (s === 'warned') {
-        await SB.from("messages").insert({
-            from_id: me.id, 
-            to_id: t, 
-            body: "⚠️ اخطار از طرف مدیریت: شما به دلیل نقض قوانین گزارش شده‌اید. لطفاً قوانین را رعایت کنید. در صورت تکرار، حساب شما مسدود خواهد شد."
-        });
-    }
-    await finalRAct(id, t, s);
-}
-    </script>
-    <script>
-// --- اصلاح نهایی ساخت گروه ---
-window.newG = async function() {
-    const n = document.getElementById("gn").value.trim();
-    if(!n) return;
-
-    // تلاش برای ساخت گروه
-    const {data, error} = await SB.from("groups").insert({name: n, owner: me.id}).select().single();
-    
-    if(error) {
-        return alert("خطای ساخت گروه: " + error.message);
-    }
-
-    // اضافه کردن سازنده به عنوان عضو گروه
-    const res2 = await SB.from("group_members").insert({group_id: data.id, user_id: me.id});
-    
-    if(res2.error) {
-        return alert("خطای عضویت در گروه: " + res2.error.message);
-    }
-    
-    toast("✅ گروه با موفقیت ساخته شد");
-    go("groups");
-}
-    </script>
-    <script>
-// --- اصلاح نهایی و قطعی حذف گروه برای مدیر ---
-async function deleteGroupByName(name) {
-    X(); // بستن پنجره
-    const { data: g } = await SB.from("groups").select("id").eq("name", name).single();
-    if (!g) return toast("گروه پیدا نشد");
-    
-    // حذف گروه بدون چک کردن مالکیت (چون قانون دیتابیس رو باز کردیم)
-    const { error } = await SB.from("groups").delete().eq("id", g.id);
-    if (error) return toast("خطا در حذف: " + error.message);
-    
-    closeChat();
-    toast("✅ گروه با موفقیت حذف شد");
-    go("groups");
-}
-    </script>
-    <script>
-// --- اصلاح نهایی و امن حذف گروه ---
-async function deleteGroupByName(name) {
-    X(); // بستن پنجره تایید
-    
-    // ۱. پیدا کردن اطلاعات گروه
-    const { data: g } = await SB.from("groups").select("id, owner").eq("name", name).single();
-    if (!g) return toast("گروه پیدا نشد");
-
-    // ۲. چک کردن سطح دسترسی (آیا مدیر است یا سازنده گروه؟)
-    if (!me.is_admin && me.id !== g.owner) {
-        return toast("⛔ شما دسترسی به حذف این گروه را ندارید.");
-    }
-
-    // ۳. حذف گروه
-    const { error } = await SB.from("groups").delete().eq("id", g.id);
-    
-    if (error) {
-        return toast("خطا در حذف: " + error.message);
-    }
-    
-    closeChat();
-    toast("✅ گروه با موفقیت حذف شد");
-    go("groups");
-}
-    </script>
-    <script>
-// --- اصلاح نهایی و قطعی حذف گروه (با استفاده از ID) ---
-const originalShowGroupSettings = showGroupSettings;
-window.showGroupSettings = function(groupName) {
-    // پیدا کردن گروه برای گرفتن ID
-    SB.from("groups").select("id, owner").eq("name", groupName).single().then(({data: g}) => {
-        if (!g) return toast("اطلاعات گروه پیدا نشد");
-        
-        // ساخت پنجره تایید حذف با ID دقیق
-        sheet(`<h3 style="color:#ff3d8b">⚠️ حذف گروه</h3>
-            <p class="mute">آیا مطمئن هستید که می‌خواهید گروه "${esc(groupName)}" را برای همیشه حذف کنید؟</p>
-            <button class="btn" style="background:#ff3d8b" onclick="confirmDeleteGroupFinal('${g.id}', '${g.owner}')">بله، حذف کن</button>
-            <button class="btn ghost" onclick="X()">انصراف</button>
-        `);
-    });
-}
-
-window.confirmDeleteGroupFinal = async function(groupId, groupOwner) {
-    // چک کردن امنیت: آیا کاربر مدیر است یا سازنده گروه؟
-    if (!me.is_admin && me.id !== groupOwner) {
-        X();
-        return toast("⛔ شما دسترسی به حذف این گروه را ندارید.");
-    }
-
-    // حذف گروه با استفاده از ID دقیق
-    const { error } = await SB.from("groups").delete().eq("id", groupId);
-    
-    if (error) {
-        return toast("خطا در حذف: " + error.message);
-    }
-    
-    X();
-    closeChat();
-    toast("✅ گروه با موفقیت حذف شد");
-    go("groups");
-}
-    </script>
 </body>
 </html>
