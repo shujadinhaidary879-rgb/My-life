@@ -186,5 +186,35 @@ window.addEventListener('beforeunload', () => {
     }
 });
   </script>
+  <script>
+// --- اصلاحیه: بزرگ‌نمایی عکس پروفایل ---
+// این کد به همه عکس‌های پروفایل (کلاس av) قابلیت کلیک و بزرگ‌نمایی می‌دهد
+document.addEventListener('click', function(e) {
+    // پیدا کردن نزدیک‌ترین عنصر با کلاس av (آواتار)
+    const avatar = e.target.closest('.av');
+    if (avatar) {
+        // استخراج آدرس عکس از background-image (اگر عکسی تنظیم شده باشد)
+        const bgImage = avatar.style.backgroundImage;
+        if (bgImage && bgImage !== 'none') {
+            const url = bgImage.slice(5, -2); // حذف کلمه url(" و ")
+            
+            // ساخت یک پنجره شفاف برای نمایش عکس بزرگ
+            const overlay = document.createElement('div');
+            overlay.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,0.85);z-index:9999;display:flex;justify-content:center;align-items:center;cursor:zoom-out;backdrop-filter:blur(5px);';
+            
+            // ساخت خود عکس بزرگ
+            const bigImg = document.createElement('img');
+            bigImg.src = url;
+            bigImg.style.cssText = 'max-width:90%;max-height:90%;border-radius:20px;box-shadow:0 0 20px rgba(0,0,0,0.5);object-fit:contain;';
+            
+            overlay.appendChild(bigImg);
+            document.body.appendChild(overlay);
+            
+            // بستن پنجره با کلیک روی هر جای آن
+            overlay.onclick = () => overlay.remove();
+        }
+    }
+});
+  </script>
 </body>
 </html>
