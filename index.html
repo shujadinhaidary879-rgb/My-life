@@ -616,5 +616,31 @@ async function deleteGroupByName(name) {
     go("groups");
 }
     </script>
+    <script>
+// --- اصلاح نهایی و امن حذف گروه ---
+async function deleteGroupByName(name) {
+    X(); // بستن پنجره تایید
+    
+    // ۱. پیدا کردن اطلاعات گروه
+    const { data: g } = await SB.from("groups").select("id, owner").eq("name", name).single();
+    if (!g) return toast("گروه پیدا نشد");
+
+    // ۲. چک کردن سطح دسترسی (آیا مدیر است یا سازنده گروه؟)
+    if (!me.is_admin && me.id !== g.owner) {
+        return toast("⛔ شما دسترسی به حذف این گروه را ندارید.");
+    }
+
+    // ۳. حذف گروه
+    const { error } = await SB.from("groups").delete().eq("id", g.id);
+    
+    if (error) {
+        return toast("خطا در حذف: " + error.message);
+    }
+    
+    closeChat();
+    toast("✅ گروه با موفقیت حذف شد");
+    go("groups");
+}
+    </script>
 </body>
 </html>
