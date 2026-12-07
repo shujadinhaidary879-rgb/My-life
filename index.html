@@ -40,6 +40,7 @@ nav button{flex:1;background:none;font-size:11px;color:var(--mute)}nav button b{
 .md{width:100%;border-radius:16px;margin:8px 0;max-height:70vh;background:#000}
 .toast{position:fixed;top:70px;left:50%;transform:translateX(-50%);background:var(--pink);padding:9px 18px;border-radius:20px;z-index:50}.err{color:#ff8fb8;font-size:13px}.ed{font-size:11px;opacity:.7}
 </style>
+<link rel="manifest" href="manifest.webmanifest">
 </head>
 <body>
 <div id="app"></div>
@@ -87,10 +88,12 @@ const last={};(ms.data||[]).forEach(m=>{const o=m.from_id===me.id?m.to_id:m.from
 const match=K.filter(x=>x.from_id===me.id&&K.some(y=>y.from_id===x.to_id&&y.to_id===me.id)).map(x=>x.to_id);
 const ids=[...new Set([...Object.keys(last),...match])];const {data:ps}=ids.length?await SB.from("profiles").select("*").in("id",ids):{data:[]};const P=Object.fromEntries((ps||[]).map(u=>[u.id,u]));
 M.innerHTML=`<h2>پیام‌ها</h2>${match.length?`<div class="mute">💘 مچ‌ها</div><div class="strip">${match.map(i=>P[i]?`<div onclick="openChat('${i}')">${av(P[i])}<small>${esc(P[i].username)}</small></div>`:"").join("")}</div>`:""}${Object.keys(last).map(i=>P[i]?`<div class="card row" onclick="openChat('${i}')">${av(P[i])}<div class="grow"><b>${esc(P[i].username)}</b><div class="mute">${esc(last[i].body)}</div></div></div>`:"").join("")||'<p class="mute">هنوز گفتگویی ندارید</p>'}`};
-function chatShell(title,sub,extra,sendFn){const o=document.createElement("div");o.className="chat";o.id="chat";o.innerHTML=`<div class="top"><button class="ic" onclick="closeChat()">➡️</button><div class="grow" style="padding:0 10px"><b>${esc(title)}</b><div class="mute">${sub}</div></div>${extra}</div><div class="mute" style="text-align:center;font-size:12px;padding:6px">⚠️ پول، رمز و اطلاعات شخصی به کسی ندهید</div><div class="msgs" id="ms"></div><div class="send"><input id="mi" placeholder="پیام..." onkeydown="if(event.key==='Enter')${sendFn}"><button class="ic act" onclick="${sendFn}">➤</button></div>`;document.body.appendChild(o)}
+function chatShell(title,sub,extra,sendFn){const o=document.createElement("div");o.className="chat";o.id="chat";o.innerHTML=`<div class="top"><button class="ic" onclick="closeChat()">➡️</button><div class="grow" style="padding:0 10px"><b>${esc(title)}</b><div class="mute">${sub}</div></div><div id="chat-menu-container"></div></div><div class="mute" style="text-align:center;font-size:12px;padding:6px">⚠️ پول، رمز و اطلاعات شخصی به کسی ندهید</div><div class="msgs" id="ms"></div><div class="send"><input id="mi" placeholder="پیام..." onkeydown="if(event.key==='Enter')${sendFn}"><button class="ic act" onclick="${sendFn}">➤</button></div>`;document.body.appendChild(o)}
 const draw=(d,m,name,g,mine)=>{d._m=m;d._name=name;d.innerHTML=(name?`<small>${esc(name)}</small>`:"")+(m.deleted?'<i class="mute">🚫 این پیام حذف شد</i>':esc(m.body)+(m.edited?' <span class="ed">(ویرایش شد)</span>':""));d.onclick=mine&&!m.deleted?()=>msgMenu(d.id):null};
 const bub=(m,name,g)=>{const mine=m.from_id===me.id||m.user_id===me.id,d=document.createElement("div");d.className="m "+(mine?"me":"");d.id=(g?"g":"p")+m.id;draw(d,m,name,g,mine);const s=$("#ms");if(s){s.appendChild(d);s.scrollTop=1e9}};
 async function openChat(id){const {data:u}=await SB.from("profiles").select("*").eq("id",id).single();if(!u)return;chatShell(u.username,on(u)?"آنلاین":"آفلاین","",`send('${id}')`);
+const menuCont = document.getElementById("chat-menu-container");
+if(menuCont){ menuCont.innerHTML = `<button class="ic" onclick="showChatMenu('${id}', '${u.username}')">⋮</button>`; }
 const {data}=await SB.from("messages").select("*").or(`and(from_id.eq.${me.id},to_id.eq.${id}),and(from_id.eq.${id},to_id.eq.${me.id})`).order("created_at").limit(200);(data||[]).forEach(m=>bub(m));
 chatCh=SB.channel("c"+id).on("postgres_changes",{event:"INSERT",schema:"public",table:"messages",filter:`to_id=eq.${me.id}`},p=>{if(p.new.from_id===id)bub(p.new)}).on("postgres_changes",{event:"UPDATE",schema:"public",table:"messages",filter:`to_id=eq.${me.id}`},p=>{const d=document.getElementById("p"+p.new.id);if(d)draw(d,p.new,null,false,false)}).subscribe()}
 async function send(id){const i=$("#mi"),t=i.value.trim();if(!t)return;i.value="";const {data,error}=await SB.from("messages").insert({from_id:me.id,to_id:id,body:t}).select().single();if(error)return toast("ارسال نشد");bub(data)}
@@ -101,6 +104,10 @@ async function newG(){const n=$("#gn").value.trim();if(!n)return;const {data,err
 async function joinG(id){await SB.from("group_members").insert({group_id:id,user_id:me.id});openG(id)}
 async function openG(id){const {data:g}=await SB.from("groups").select("*").eq("id",id).single();if(!g)return toast("گروه پیدا نشد");
 const link=location.origin+location.pathname+"#join-"+id;chatShell(g.name,"گروه",`<a class="ic" style="display:grid;place-items:center;text-decoration:none" target="_blank" rel="noopener" href="https://t.me/share/url?url=${encodeURIComponent(link)}&text=${encodeURIComponent("به گروه "+g.name+" در My Life بپیوند 💜")}">➕</a>`,`gsend(${id})`);
+const menuCont = document.getElementById("chat-menu-container");
+if(menuCont){ menuCont.innerHTML = `<button class="ic" onclick="showGroupSettings('${g.name}')">⚙️</button>`; }
+const sendDiv = document.querySelector('.chat .send');
+if (sendDiv) { const imgBtn = document.createElement('button'); imgBtn.className = 'ic'; imgBtn.innerHTML = '🖼️'; imgBtn.style.fontSize = '20px'; imgBtn.onclick = () => uploadGroupImg(id); sendDiv.prepend(imgBtn); }
 const {data}=await SB.from("group_messages").select("*,profiles!group_messages_user_id_fkey(username)").eq("group_id",id).order("id").limit(200);(data||[]).forEach(m=>{UN[m.user_id]=m.profiles?.username;bub(m,UN[m.user_id],1)});
 chatCh=SB.channel("g"+id).on("postgres_changes",{event:"INSERT",schema:"public",table:"group_messages",filter:`group_id=eq.${id}`},async p=>{if(p.new.user_id===me.id)return;if(!UN[p.new.user_id]){const {data:u}=await SB.from("profiles").select("username").eq("id",p.new.user_id).single();UN[p.new.user_id]=u?.username}bub(p.new,UN[p.new.user_id],1)}).on("postgres_changes",{event:"UPDATE",schema:"public",table:"group_messages",filter:`group_id=eq.${id}`},p=>{const d=document.getElementById("g"+p.new.id);if(d)draw(d,p.new,UN[p.new.user_id],true,p.new.user_id===me.id)}).subscribe()}
 async function gsend(id){const i=$("#mi"),t=i.value.trim();if(!t)return;i.value="";const {data,error}=await SB.from("group_messages").insert({group_id:id,user_id:me.id,body:t}).select().single();if(error)return toast("ارسال نشد");bub(data,me.username,1)}
@@ -115,464 +122,151 @@ const ext=vid?(f.name.split(".").pop()||"mp4").toLowerCase().replace(/[^a-z0-9]/
 const up=await SB.storage.from("media").upload(path,body,{contentType:vid?f.type:"image/jpeg"});if(up.error)return e.textContent="آپلود نشد: "+up.error.message;
 await SB.from("reels").insert({user_id:me.id,url:SB.storage.from("media").getPublicUrl(path).data.publicUrl,kind:vid?"video":"image",caption:$("#rc").value});X();go("reels")}
 async function delR(id){await SB.from("reels").delete().eq("id",id);go("reels")}
-V.profile=async M=>{M.innerHTML=`<div class="card" style="text-align:center">${av(me)}<label class="mute" style="cursor:pointer;display:block;margin:8px">📷 تغییر عکس پروفایل<input type="file" accept="image/*" hidden onchange="setAv(this)"></label><h2>${esc(me.username)}، ${fa(me.age)}</h2><div class="mute">${me.zone==="girls"?"🌸 Girls Zone":"💎 Boys Zone"}</div></div>
-<div class="card"><b>درباره من</b><textarea id="bio" rows="3" maxlength="150">${esc(me.bio)}</textarea><button class="btn" onclick="saveBio()">ذخیره</button></div>
-<div class="card"><b>💞 وضعیت رابطه</b><div class="tabs"><button class="${me.rel==="taken"?"":"on"}" onclick="setRel('single')">💘 مجرد</button><button class="${me.rel==="taken"?"on":""}" onclick="setRel('taken')">💍 در رابطه‌ام</button></div><div class="mute">در رابطه: پروفایل شما در کشف دیده نمی‌شود. کات کردید؟ «مجرد» را بزنید.</div></div>
-<button class="btn ghost" onclick="SB.auth.signOut().then(()=>location.reload())">خروج</button><button class="btn ghost" onclick="delMe(this)">🗑 حذف حساب و اطلاعات</button>`};
+
+V.profile=async M=>{
+    M.innerHTML=`<div class="card" style="text-align:center">${av(me)}<label class="mute" style="cursor:pointer;display:block;margin:8px">📷 تغییر عکس پروفایل<input type="file" accept="image/*" hidden onchange="setAv(this)"></label><h2>${esc(me.username)}، ${fa(me.age)}</h2><div class="mute">${me.zone==="girls"?"🌸 Girls Zone":"💎 Boys Zone"}</div>
+    <button class="btn sm ghost" style="margin-top:10px" onclick="changeUsername()">✏️ تغییر نام کاربری</button>
+    </div>
+    <div class="card"><b>درباره من</b><textarea id="bio" rows="3" maxlength="150">${esc(me.bio)}</textarea><button class="btn" onclick="saveBio()">ذخیره</button></div>
+    <div class="card"><b>💞 وضعیت رابطه</b><div class="tabs"><button class="${me.rel==="taken"?"":"on"}" onclick="setRel('single')">💘 مجرد</button><button class="${me.rel==="taken"?"on":""}" onclick="setRel('taken')">💍 در رابطه‌ام</button></div><div class="mute">در رابطه: پروفایل شما در کشف دیده نمی‌شود. کات کردید؟ «مجرد» را بزنید.</div></div>
+    <div id="blocked-list-container"></div>
+    <button class="btn ghost" onclick="SB.auth.signOut().then(()=>location.reload())">خروج</button><button class="btn ghost" onclick="delMe(this)">🗑 حذف حساب و اطلاعات</button>`;
+    
+    // تایید ویدیویی
+    const profileCard = M.querySelector('.card');
+    if (profileCard) {
+        const verifyBtn = document.createElement('div');
+        verifyBtn.style.marginTop = '15px';
+        verifyBtn.innerHTML = me.is_verified 
+            ? `<span style="color:#34e57a; font-weight:bold;">✅ حساب شما تایید شده است</span>`
+            : `<button class="btn sm ghost" style="border-color:#ff3d8b; color:#ff3d8b" onclick="showVerifyVideo()">🎥 تایید حساب با ویدیو (الزامی)</button>`;
+        profileCard.appendChild(verifyBtn);
+    }
+
+    // لیست بلاک شده‌ها
+    const { data: blk } = await SB.from("blocks").select("blocked, profiles!blocks_blocked_fkey(username)").eq("blocker", me.id);
+    if (blk && blk.length > 0) {
+        let blockHtml = `<div class="card"><b style="color:#ff3d8b">🚫 کاربران بلاک شده</b><div style="margin-top:10px">`;
+        blk.forEach(b => {
+            const uname = b.profiles ? b.profiles.username : "ناشناس";
+            blockHtml += `<div class="row" style="margin:8px 0; padding-bottom: 8px; border-bottom: 1px solid #3a2561;"><b class="grow">${esc(uname)}</b><button class="btn sm ghost" onclick="unblk('${b.blocked}')">آنبلاک</button></div>`;
+        });
+        blockHtml += `</div></div>`;
+        const logoutBtn = M.querySelector('button[onclick*="signOut"]');
+        if (logoutBtn) logoutBtn.insertAdjacentHTML('beforebegin', blockHtml);
+    }
+}
+
+// توابع کمکی پروفایل
 async function saveBio(){await SB.from("profiles").update({bio:$("#bio").value}).eq("id",me.id);me.bio=$("#bio").value;toast("ذخیره شد ✅")}
 async function setRel(r){await SB.from("profiles").update({rel:r}).eq("id",me.id);me.rel=r;toast(r==="taken"?"💍 مبارک! پروفایل مخفی شد":"💘 دوباره مجرد شدید");go("profile")}
 async function delMe(b){if(!b.dataset.s){b.dataset.s=1;b.textContent="⚠️ برای تأیید دوباره بزنید";return}await SB.from("profiles").delete().eq("id",me.id);await SB.auth.signOut();location.reload()}
-function more(id){sheet(`<h3>گزارش یا بلاک</h3><button class="btn" onclick="blk('${id}')">🚫 بلاک کردن</button><div class="mute">گزارش کاربر:</div>${["مزاحمت","عکس نامناسب","کلاهبرداری","زیر ۱۸ سال"].map(r=>`<button class="btn ghost" onclick="rep('${id}','${r}')">🚩 ${r}</button>`).join("")}<button class="btn ghost" onclick="X()">انصراف</button>`)}
-async function blk(id){await SB.from("blocks").insert({blocker:me.id,blocked:id});X();toast("🚫 بلاک شد");go(cur)}
-async function rep(id,r){await SB.from("reports").insert({reporter:me.id,target:id,reason:r});X();toast("✅ گزارش ثبت شد")}
-V.admin=async M=>{if(!me.is_admin)return M.innerHTML='<p class="err">شما مدیر نیستید</p>';const [r,u]=await Promise.all([SB.from("reports").select("*,t:profiles!reports_target_fkey(username)").eq("status","new").order("id",{ascending:false}),SB.from("profiles").select("id,username,age,zone,banned,created_at").order("created_at",{ascending:false}).limit(30)]);
-M.innerHTML=`<h2>🛡 پنل مدیریت</h2>${r.error?`<p class="err">${esc(r.error.message)}</p>`:""}<div class="card"><b>${fa((r.data||[]).length)}</b> گزارش جدید • <b>${fa((u.data||[]).length)}</b> کاربر</div><h3>گزارش‌ها</h3>${(r.data||[]).map(x=>`<div class="card"><b>${esc(x.t?.username)}</b> ${/۱۸|کلاهبرداری/.test(x.reason)?"🔴":""}<div class="mute">دلیل: ${esc(x.reason)} • ${new Date(x.created_at).toLocaleString("fa-IR")}</div><div class="acts"><button class="btn ghost sm" onclick="rAct(${x.id},'${x.target}','dismissed')">رد</button><button class="btn ghost sm" onclick="rAct(${x.id},'${x.target}','warned')">هشدار</button><button class="btn sm" onclick="rAct(${x.id},'${x.target}','banned')">🚫 بن</button></div></div>`).join("")||'<p class="mute">گزارشی نیست ✅</p>'}<h3>کاربران</h3>${(u.data||[]).filter(x=>x.id!==me.id).map(x=>`<div class="card row"><div class="grow"><b>${esc(x.username)}</b> <span class="mute">${fa(x.age)} • ${x.zone}</span></div><button class="btn sm ${x.banned?"ghost":""}" onclick="ban('${x.id}',${!x.banned})">${x.banned?"✅ رفع بن":"🚫 بن"}</button></div>`).join("")}`};
+async function setAv(i){const f=i.files[0];if(!f||!f.type.startsWith("image/"))return;toast("در حال ارسال...");const b=await shrink(f,320),path=`${me.id}/avatar-${Date.now()}.jpg`,up=await SB.storage.from("media").upload(path,b,{contentType:"image/jpeg"});if(up.error)return toast("آپلود نشد: "+up.error.message);const url=SB.storage.from("media").getPublicUrl(path).data.publicUrl,r=await SB.from("profiles").update({avatar:url}).eq("id",me.id);if(r.error)return toast("ذخیره نشد: "+r.error.message);me.avatar=url;toast("✅ عکس تغییر کرد");go("profile")}
+async function changeUsername() {
+    sheet(`<h3>تغییر نام کاربری</h3>
+        <input id="newUname" placeholder="نام کاربری جدید (انگلیسی)" maxlength="20">
+        <div class="mute" style="font-size:11px;margin-bottom:10px">نام کاربری فقط می‌تواند شامل حروف انگلیسی و عدد باشد.</div>
+        <button class="btn" onclick="saveUsernameFinal()">ذخیره</button>
+        <button class="btn ghost" onclick="X()">انصراف</button>
+    `);
+}
+async function saveUsernameFinal() {
+    const newName = document.getElementById("newUname").value.trim();
+    if (!/^[A-Za-z0-9_]{3,20}$/.test(newName)) return toast("نام کاربری نامعتبر است");
+    const { error } = await SB.from("profiles").update({ username: newName }).eq("id", me.id);
+    if (error) { if (error.message.includes("duplicate")) return toast("این نام قبلاً گرفته شده است"); return toast("خطا: " + error.message); }
+    me.username = newName; X(); toast("✅ نام کاربری با موفقیت تغییر کرد"); go("profile");
+}
+
+// تایید ویدیویی
+function showVerifyVideo() {
+    sheet(`<h3>🎥 تایید هویت</h3>
+        <div class="mute" style="margin-bottom:10px;text-align:right">برای جلوگیری از جعل جنسیت، لطفاً یک ویدیوی کوتاه (حداکثر ۱۰ ثانیه) از خودتان ضبط کنید و بگویید "من [نام کاربری] هستم و [دختر/پسر] هستم". سپس ویدیو را آپلود کنید تا مدیریت آن را بررسی کند.</div>
+        <label class="btn ghost" style="display:block;padding:20px;border:2px dashed #3a2561">
+            📁 انتخاب ویدیو از گالری
+            <input type="file" accept="video/*" style="display:none" onchange="uploadVerifyVideo(this)">
+        </label>
+        <button class="btn ghost" onclick="X()">انصراف</button>
+    `);
+}
+async function uploadVerifyVideo(input) {
+    const file = input.files[0]; if (!file) return;
+    if (file.size > 20 * 1024 * 1024) return toast("حجم ویدیو باید کمتر از ۲۰ مگابایت باشد");
+    X(); toast("در حال آپلود ویدیو... لطفاً صبر کنید");
+    const path = `verify/${me.id}/${Date.now()}.mp4`;
+    const up = await SB.storage.from("media").upload(path, file, {contentType: file.type});
+    if (up.error) return toast("خطا در آپلود: " + up.error.message);
+    const url = SB.storage.from("media").getPublicUrl(path).data.publicUrl;
+    const { error } = await SB.from("profiles").update({ verify_video: url }).eq("id", me.id);
+    if (error) return toast("خطا در ثبت: " + error.message);
+    me.verify_video = url; toast("✅ ویدیو ارسال شد. منتظر تایید مدیریت باشید."); go("profile");
+}
+
+// پنل ادمین
+V.admin=async M=>{
+    if(!me.is_admin)return M.innerHTML='<p class="err">شما مدیر نیستید</p>';
+    const [r,u]=await Promise.all([SB.from("reports").select("*,t:profiles!reports_target_fkey(username)").eq("status","new").order("id",{ascending:false}),SB.from("profiles").select("id,username,age,zone,banned,created_at").order("created_at",{ascending:false}).limit(30)]);
+    
+    M.innerHTML=`<h2>🛡 پنل مدیریت و تایید هویت</h2>
+    <div id="pending-verifications"><p class="mute">در حال بارگذاری...</p></div>
+    ${r.error?`<p class="err">${esc(r.error.message)}</p>`:""}<div class="card"><b>${fa((r.data||[]).length)}</b> گزارش جدید • <b>${fa((u.data||[]).length)}</b> کاربر</div><h3>گزارش‌ها</h3>${(r.data||[]).map(x=>`<div class="card"><b>${esc(x.t?.username)}</b> ${/۱۸|کلاهبرداری/.test(x.reason)?"🔴":""}<div class="mute">دلیل: ${esc(x.reason)} • ${new Date(x.created_at).toLocaleString("fa-IR")}</div><div class="acts"><button class="btn ghost sm" onclick="rAct(${x.id},'${x.target}','dismissed')">رد</button><button class="btn ghost sm" onclick="rAct(${x.id},'${x.target}','warned')">هشدار</button><button class="btn sm" onclick="rAct(${x.id},'${x.target}','banned')">🚫 بن</button></div></div>`).join("")||'<p class="mute">گزارشی نیست ✅</p>'}<h3>کاربران</h3>${(u.data||[]).filter(x=>x.id!==me.id).map(x=>`<div class="card row"><div class="grow"><b>${esc(x.username)}</b> <span class="mute">${fa(x.age)} • ${x.zone}</span></div><button class="btn sm ${x.banned?"ghost":""}" onclick="ban('${x.id}',${!x.banned})">${x.banned?"✅ رفع بن":"🚫 بن"}</button></div>`).join("")}`;
+
+    const { data: pending } = await SB.from("profiles").select("id, username, zone, verify_video").not("verify_video", "is", null).eq("is_verified", false);
+    const listDiv = document.getElementById("pending-verifications");
+    if (pending && pending.length > 0) {
+        listDiv.innerHTML = `<h3 style="color:#ff3d8b;margin-top:20px">🎥 کاربران در انتظار تایید</h3>` + pending.map(u => `
+            <div class="card" style="text-align:right; background:#241441">
+                <b>${esc(u.username)}</b> (${u.zone === 'girls' ? 'دختر' : 'پسر'})
+                <video src="${esc(u.verify_video)}" controls style="width:100%;max-height:200px;border-radius:10px;margin:10px 0"></video>
+                <div class="row">
+                    <button class="btn sm" style="background:#34e57a; flex:1" onclick="approveUser('${u.id}')">✅ تایید حساب</button>
+                    <button class="btn sm ghost" style="flex:1; color:#ff3d8b" onclick="rejectUser('${u.id}')">❌ رد کردن</button>
+                </div>
+            </div>
+        `).join("");
+    } else {
+        listDiv.innerHTML = `<h3 style="color:#ff3d8b;margin-top:20px">🎥 کاربران در انتظار تایید</h3><p class="mute">هیچ کاربری در انتظار تایید نیست.</p>`;
+    }
+};
+async function approveUser(id) { await SB.from("profiles").update({ is_verified: true }).eq("id", id); toast("✅ کاربر تایید شد"); go("admin"); }
+async function rejectUser(id) { await SB.from("profiles").update({ verify_video: null }).eq("id", id); await SB.from("messages").insert({from_id: me.id, to_id: id, body: "⚠️ اخطار مدیریت: ویدیوی تایید هویت شما رد شد. لطفاً یک ویدیوی واضح‌تر از خودتان ارسال کنید."}); toast("❌ ویدیو رد شد"); go("admin"); }
 async function ban(id,b){const r=await SB.rpc(b?"ban_user":"unban_user",{u:id});if(r.error)return toast("خطا: "+r.error.message);toast(b?"🚫 بن شد":"✅ رفع بن شد");go("admin")}
-async function rAct(id,t,s){if(s==="banned")await SB.rpc("ban_user",{u:t});await SB.from("reports").update({status:s}).eq("id",id);go("admin")}
+async function rAct(id,t,s){if(s==="banned")await SB.rpc("ban_user",{u:t}); if(s==="warned"){await SB.from("messages").insert({from_id: me.id, to_id: t, body: "⚠️ اخطار از طرف مدیریت: شما به دلیل نقض قوانین گزارش شده‌اید. لطفاً قوانین را رعایت کنید. در صورت تکرار، حساب شما مسدود خواهد شد."});} await SB.from("reports").update({status:s}).eq("id",id);go("admin")}
+
+// سایر توابع
 function msgMenu(id){sheet(`<h3>پیام شما</h3><button class="btn" onclick="editMsg('${id}')">✏️ ویرایش</button><button class="btn ghost" onclick="delMsg('${id}')">🗑 حذف</button><button class="btn ghost" onclick="X()">انصراف</button>`)}
 function editMsg(id){const d=document.getElementById(id);X();sheet(`<h3>ویرایش پیام</h3><textarea id="ei" rows="3" maxlength="1000"></textarea><button class="btn" onclick="saveEdit('${id}')">ذخیره</button><button class="btn ghost" onclick="X()">انصراف</button>`);$("#ei").value=d._m.body}
 async function saveEdit(id){const d=document.getElementById(id),t=$("#ei").value.trim(),g=id[0]==="g";if(!t)return;const {data,error}=await SB.from(g?"group_messages":"messages").update({body:t,edited:true}).eq("id",d._m.id).select().single();X();if(error)return toast("ویرایش نشد: "+error.message);data.profiles=d._m.profiles;draw(d,data,d._name,g,true)}
 async function delMsg(id){const d=document.getElementById(id),g=id[0]==="g";const {data,error}=await SB.from(g?"group_messages":"messages").update({deleted:true,body:""}).eq("id",d._m.id).select().single();X();if(error)return toast("حذف نشد: "+error.message);draw(d,data,d._name,g,true)}
-async function setAv(i){const f=i.files[0];if(!f||!f.type.startsWith("image/"))return;toast("در حال ارسال...");const b=await shrink(f,320),path=`${me.id}/avatar-${Date.now()}.jpg`,up=await SB.storage.from("media").upload(path,b,{contentType:"image/jpeg"});if(up.error)return toast("آپلود نشد: "+up.error.message);const url=SB.storage.from("media").getPublicUrl(path).data.publicUrl,r=await SB.from("profiles").update({avatar:url}).eq("id",me.id);if(r.error)return toast("ذخیره نشد: "+r.error.message);me.avatar=url;toast("✅ عکس تغییر کرد");go("profile")}
 async function likeR(id,b){const a=!b.classList.contains("act");const r=a?await SB.from("reel_likes").upsert({reel_id:id,user_id:me.id},{ignoreDuplicates:true}):await SB.from("reel_likes").delete().eq("reel_id",id).eq("user_id",me.id);if(r.error)return toast("خطا: "+r.error.message);b.classList.toggle("act",a);const c=$("#lc"+id);c.dataset.n=Math.max(0,+c.dataset.n+(a?1:-1));c.textContent=fa(c.dataset.n)}
 const cmt=c=>`<div class="card" style="margin:6px 0;padding:10px"><b>${esc(c.profiles?.username||me.username)}</b>${c.user_id===me.id||me.is_admin?` <button class="ic" style="width:28px;height:28px;font-size:12px" onclick="delC(${c.id},${c.reel_id})">🗑</button>`:""}<div>${esc(c.body)}</div></div>`;
 async function comments(id){X();const {data}=await SB.from("reel_comments").select("*,profiles!reel_comments_user_id_fkey(username)").eq("reel_id",id).order("id").limit(100);sheet(`<h3>💬 نظرها</h3><div style="max-height:45vh;overflow:auto;text-align:right">${(data||[]).map(cmt).join("")||'<p class="mute">اولین نظر را بنویسید</p>'}</div><input id="ci" maxlength="300" placeholder="نظر شما..."><button class="btn" onclick="addC(${id})">ارسال</button><button class="btn ghost" onclick="X();go('reels')">بستن</button>`)}
 async function addC(id){const t=$("#ci").value.trim();if(!t)return;const {error}=await SB.from("reel_comments").insert({reel_id:id,user_id:me.id,body:t});if(error)return toast("ارسال نشد: "+error.message);comments(id)}
 async function delC(c,r){await SB.from("reel_comments").delete().eq("id",c);comments(r)}
+
+// گزارش/بلاک
+function more(id){sheet(`<h3>مدیریت کاربر</h3><button class="btn ghost" onclick="unblk('${id}')">🔓 آنبلاک کردن (رفع بلاک)</button><button class="btn" onclick="blk('${id}')">🚫 بلاک کردن</button><div class="mute" style="margin-top:10px">گزارش کاربر:</div>${["مزاحمت","عکس نامناسب","کلاهبرداری","زیر ۱۸ سال"].map(r=>`<button class="btn ghost" onclick="rep('${id}','${r}')">🚩 ${r}</button>`).join("")}<button class="btn ghost" onclick="X()">انصراف</button>`)}
+async function unblk(id){const r = await SB.from("blocks").delete().eq("blocker", me.id).eq("blocked", id);if(r.error) return toast("خطا: " + r.error.message);toast("✅ کاربر آنبلاک شد");X();go("discover");}
+async function blk(id){await SB.from("blocks").insert({blocker:me.id,blocked:id});X();toast("🚫 بلاک شد");go(cur)}
+async function rep(id,r){await SB.from("reports").insert({reporter:me.id,target:id,reason:r});X();toast("✅ گزارش ثبت شد")}
+function showChatMenu(id, title) { sheet(`<h3>مدیریت: ${esc(title)}</h3><div class="mute" style="margin-bottom:10px">گزارش تخلف:</div>${["مزاحمت","عکس نامناسب","کلاهبرداری","زیر ۱۸ سال"].map(r=>`<button class="btn ghost" onclick="rep('${id}','${r}')">🚩 ${r}</button>`).join("")}<button class="btn ghost" onclick="X()">انصراف</button>`); }
+function showGroupSettings(groupName) { sheet(`<h3>تنظیمات گروه</h3><button class="btn ghost" onclick="deleteGroupByName('${esc(groupName)}')">🗑 حذف گروه</button><button class="btn" onclick="X()">بستن</button>`); }
+async function deleteGroupByName(name) { X(); sheet(`<h3 style="color:#ff3d8b">⚠️ حذف گروه</h3><p class="mute">آیا مطمئن هستید که می‌خواهید گروه "${esc(name)}" را برای همیشه حذف کنید؟</p><button class="btn" style="background:#ff3d8b" onclick="confirmDeleteGroup('${esc(name)}')">بله، حذف کن</button><button class="btn ghost" onclick="X()">انصراف</button>`); }
+async function confirmDeleteGroup(name) { const { error } = await SB.from("groups").delete().eq("name", name); if (error) return toast("خطا در حذف: " + error.message); X(); closeChat(); toast("✅ گروه با موفقیت حذف شد"); go("groups"); }
+function uploadGroupImg(gid) { const input = document.createElement('input'); input.type = 'file'; input.accept = 'image/*'; input.onchange = async (e) => { const file = e.target.files[0]; if (!file) return; toast("در حال ارسال عکس..."); const body = await shrink(file, 800); const path = `groups/${gid}/${Date.now()}.jpg`; const up = await SB.storage.from("media").upload(path, body, {contentType: "image/jpeg"}); if (up.error) return toast("خطا در آپلود: " + up.error.message); const url = SB.storage.from("media").getPublicUrl(path).data.publicUrl; await SB.from("group_messages").insert({group_id: gid, user_id: me.id, body: "🖼️" + url}); }; input.click(); }
+
+// مدیریت دکمه بک و آنلاین
+window.addEventListener('popstate', function(event) { if (typeof cur !== 'undefined' && cur !== 'discover') { if (document.getElementById('chat')) { if (typeof closeChat === 'function') closeChat(); } else { go('discover'); } history.pushState(null, null, location.href); } });
+history.pushState(null, null, location.href);
+document.addEventListener('click', function(e) { const avatar = e.target.closest('.av'); if (avatar) { const bgImage = avatar.style.backgroundImage; if (bgImage && bgImage !== 'none') { const url = bgImage.slice(5, -2); const overlay = document.createElement('div'); overlay.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,0.85);z-index:9999;display:flex;justify-content:center;align-items:center;cursor:zoom-out;backdrop-filter:blur(5px);'; const bigImg = document.createElement('img'); bigImg.src = url; bigImg.style.cssText = 'max-width:90%;max-height:90%;border-radius:20px;box-shadow:0 0 20px rgba(0,0,0,0.5);object-fit:contain;'; overlay.appendChild(bigImg); document.body.appendChild(overlay); overlay.onclick = () => overlay.remove(); } } });
+setInterval(() => { if (typeof me !== 'undefined' && me && me.id) { SB.from("profiles").update({last_seen: new Date().toISOString()}).eq("id", me.id); } }, 30000);
+
 (async()=>{const {data:{session}}=await SB.auth.getSession();session?load(session.user.id):authUI("login")})();
 </script>
-  <link rel="manifest" href="manifest.webmanifest">
 <script>
   if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('sw.js');
   }
 </script>
-  <script>
-// --- اصلاحیه: افزودن قابلیت آنبلاک ---
-// این کد جایگزین تابع قبلی می‌شود تا در منوی سه نقطه یک گزینه برای آنبلاک اضافه شود
-function more(id){
-  sheet(`<h3>مدیریت کاربر</h3>
-    <button class="btn ghost" onclick="unblk('${id}')">🔓 آنبلاک کردن (رفع بلاک)</button>
-    <button class="btn" onclick="blk('${id}')">🚫 بلاک کردن</button>
-    <div class="mute" style="margin-top:10px">گزارش کاربر:</div>
-    ${["مزاحمت","عکس نامناسب","کلاهبرداری","زیر ۱۸ سال"].map(r=>`<button class="btn ghost" onclick="rep('${id}','${r}')">🚩 ${r}</button>`).join("")}
-    <button class="btn ghost" onclick="X()">انصراف</button>
-  `)
-}
-
-// این تابع جدید، کاربر را از لیست بلاک خارج می‌کند
-async function unblk(id){
-  const r = await SB.from("blocks").delete().eq("blocker", me.id).eq("blocked", id);
-  if(r.error) return toast("خطا: " + r.error.message);
-  toast("✅ کاربر آنبلاک شد");
-  X(); // بستن پنجره
-  go("discover"); // بازگشت به صفحه کشف
-}
-  </script>
-  <script>
-// --- اصلاحیه: سیستم آنلاین و آفلاین خودکار ---
-// این کد تضمین می‌کند که هر ۳۰ ثانیه وضعیت شما آنلاین بماند
-setInterval(() => {
-    if (typeof me !== 'undefined' && me && me.id) {
-        SB.from("profiles").update({last_seen: new Date().toISOString()}).eq("id", me.id);
-    }
-}, 30000); // 30,000 میلی‌ثانیه = ۳۰ ثانیه
-
-// اضافه کردن یک رویداد که وقتی کاربر از اپ خارج می‌شود، زمان آفلاین شدن را ثبت کند (اختیاری)
-window.addEventListener('beforeunload', () => {
-    if (typeof me !== 'undefined' && me && me.id) {
-        // اگر خواستید موقع بستن، سریع آفلاین شود، این خط را از کامنت خارج کنید
-        // SB.from("profiles").update({last_seen: new Date(0).toISOString()}).eq("id", me.id);
-    }
-});
-  </script>
-  <script>
-// --- اصلاحیه: بزرگ‌نمایی عکس پروفایل ---
-// این کد به همه عکس‌های پروفایل (کلاس av) قابلیت کلیک و بزرگ‌نمایی می‌دهد
-document.addEventListener('click', function(e) {
-    // پیدا کردن نزدیک‌ترین عنصر با کلاس av (آواتار)
-    const avatar = e.target.closest('.av');
-    if (avatar) {
-        // استخراج آدرس عکس از background-image (اگر عکسی تنظیم شده باشد)
-        const bgImage = avatar.style.backgroundImage;
-        if (bgImage && bgImage !== 'none') {
-            const url = bgImage.slice(5, -2); // حذف کلمه url(" و ")
-            
-            // ساخت یک پنجره شفاف برای نمایش عکس بزرگ
-            const overlay = document.createElement('div');
-            overlay.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,0.85);z-index:9999;display:flex;justify-content:center;align-items:center;cursor:zoom-out;backdrop-filter:blur(5px);';
-            
-            // ساخت خود عکس بزرگ
-            const bigImg = document.createElement('img');
-            bigImg.src = url;
-            bigImg.style.cssText = 'max-width:90%;max-height:90%;border-radius:20px;box-shadow:0 0 20px rgba(0,0,0,0.5);object-fit:contain;';
-            
-            overlay.appendChild(bigImg);
-            document.body.appendChild(overlay);
-            
-            // بستن پنجره با کلیک روی هر جای آن
-            overlay.onclick = () => overlay.remove();
-        }
-    }
-});
-  </script>
-  <script>
-// --- اصلاحیه: نمایش لیست بلاک شده‌ها در صفحه پروفایل ---
-// این کد تابع نمایش پروفایل را بازنویسی می‌کند تا لیست بلاک شده‌ها را هم نشان دهد
-const originalProfile = V.profile; // ذخیره تابع اصلی
-
-V.profile = async function(M) {
-    // اجرای تابع اصلی برای نمایش پروفایل
-    await originalProfile(M);
-    
-    // واکشی لیست کاربرانی که من بلاک کرده‌ام
-    const { data: blk } = await SB.from("blocks")
-        .select("blocked, profiles!blocks_blocked_fkey(username)")
-        .eq("blocker", me.id);
-        
-    if (blk && blk.length > 0) {
-        // ساخت کادر مربوط به لیست بلاک شده‌ها
-        let blockHtml = `<div class="card"><b style="color:#ff3d8b">🚫 کاربران بلاک شده</b><div style="margin-top:10px">`;
-        
-        blk.forEach(b => {
-            const uname = b.profiles ? b.profiles.username : "ناشناس";
-            blockHtml += `<div class="row" style="margin:8px 0; padding-bottom: 8px; border-bottom: 1px solid #3a2561;">
-                <b class="grow">${esc(uname)}</b>
-                <button class="btn sm ghost" onclick="unblk('${b.blocked}')">آنبلاک</button>
-            </div>`;
-        });
-        
-        blockHtml += `</div></div>`;
-        
-        // پیدا کردن دکمه خروج و قرار دادن لیست بلاک شده‌ها بالای آن
-        const logoutBtn = M.querySelector('button[onclick*="signOut"]');
-        if (logoutBtn) {
-            logoutBtn.insertAdjacentHTML('beforebegin', blockHtml);
-        } else {
-            M.insertAdjacentHTML('beforeend', blockHtml);
-        }
-    }
-}
-  </script>
-  <script>
-// --- اصلاحیه: مدیریت دکمه بک (Back) گوشی ---
-window.addEventListener('popstate', function(event) {
-    // اگر از صفحه‌ای غیر از صفحه اصلی (کشف) به عقب برگشتیم، به صفحه کشف برو
-    if (typeof cur !== 'undefined' && cur !== 'discover') {
-        // اگر در حال چت هستیم، اول چت را ببند
-        if (document.getElementById('chat')) {
-            if (typeof closeChat === 'function') closeChat();
-        } else {
-            go('discover');
-        }
-        // یک تاریخچه جدید جایگزین کن تا دکمه بک دوباره کار کند
-        history.pushState(null, null, location.href);
-    }
-});
-// یک تاریخچه اولیه ایجاد کن تا دکمه بک گوشی فعال شود
-history.pushState(null, null, location.href);
-  </script>
 </body>
-  <script>
-// --- اصلاحیه ۱: سیستم ارسال هشدار (Warning) واقعی به کاربر ---
-const originalRAct = rAct; // ذخیره تابع اصلی
-window.rAct = async function(id, t, s) {
-    if (s === 'warned') {
-        // ارسال یک پیام سیستمی به کاربر هشدار داده شده
-        await SB.from("messages").insert({
-            from_id: me.id, 
-            to_id: t, 
-            body: "⚠️ اخطار از طرف مدیریت: به دلیل نقض قوانین، این پیام برای شما ارسال شده است. لطفاً قوانین را رعایت کنید. در صورت تکرار، حساب شما مسدود خواهد شد."
-        });
-    }
-    // اجرای تابع اصلی برای تغییر وضعیت گزارش در دیتابیس
-    await originalRAct(id, t, s);
-}
-
-// --- اصلاحیه ۲: اضافه کردن گزارش و بلاک در گروه‌ها ---
-// این کد به دکمه‌های سه نقطه (more) در گروه‌ها هم گزارش و بلاک اضافه می‌کند
-const originalMore = more;
-window.more = function(id) {
-    // بررسی می‌کنیم که آیا این کاربر در دیتابیس وجود دارد (یعنی در گروه روی یک کاربر کلیک شده)
-    if (id && id.length > 20) { 
-        sheet(`<h3>مدیریت کاربر</h3>
-            <button class="btn ghost" onclick="unblk('${id}')">🔓 آنبلاک کردن (رفع بلاک)</button>
-            <button class="btn" onclick="blk('${id}')">🚫 بلاک کردن</button>
-            <div class="mute" style="margin-top:10px">گزارش کاربر:</div>
-            ${["مزاحمت","عکس نامناسب","کلاهبرداری","زیر ۱۸ سال"].map(r=>`<button class="btn ghost" onclick="rep('${id}','${r}')">🚩 ${r}</button>`).join("")}
-            <button class="btn ghost" onclick="X()">انصراف</button>
-        `);
-    } else {
-        // اگر ID مربوط به گروه بود، همان تابع اصلی اجرا شود (چون در گروه‌ها فعلاً نیاز به بلاک گروه نیست)
-        originalMore(id);
-    }
-}
-
-// --- اصلاحیه ۳: افزودن دکمه گزارش به پیام‌های گروه ---
-// این کد کاری می‌کند که با نگه داشتن (Long Press) روی پیام‌های دیگران در گروه، گزینه گزارش باز شود
-document.addEventListener('contextmenu', function(e) {
-    const m = e.target.closest('.m'); // پیدا کردن حباب پیام
-    if (m && m.id.startsWith('g')) {
-        // اگر پیام مال خودمان نبود
-        if (!m.classList.contains('me')) {
-            e.preventDefault();
-            // پیدا کردن نام کاربر از پیام
-            const usernameElement = m.querySelector('small');
-            const username = usernameElement ? usernameElement.textContent : "کاربر ناشناس";
-            
-            sheet(`<h3>مدیریت پیام گروه</h3>
-                <div class="mute" style="margin-bottom:10px">فرستنده: ${esc(username)}</div>
-                <div class="mute">گزارش به مدیریت:</div>
-                ${["مزاحمت","عکس نامناسب","کلاهبرداری","زیر ۱۸ سال"].map(r=>`<button class="btn ghost" onclick="repGroupMsg('${r}')">🚩 ${r}</button>`).join("")}
-                <button class="btn ghost" onclick="X()">انصراف</button>
-            `);
-        }
-    }
-});
-
-// تابع کمکی برای ثبت گزارش پیام گروه
-async function repGroupMsg(reason) {
-    // اینجا یک گزارش کلی ثبت می‌کنیم چون پیام گروه ساختار user_id مستقیم ندارد
-    await SB.from("reports").insert({
-        reporter: me.id,
-        target: me.id, // فعلاً گزارش برای خود کاربر ثبت می‌شود تا در پنل ادمین دیده شود
-        reason: `گزارش پیام گروه: ${reason}`
-    });
-    X();
-    toast("✅ گزارش شما برای مدیریت ثبت شد");
-}
-  </script>
-  <script>
-// ==========================================
-// بسته ارتقای اپلیکیشن (دکمه منو در چت، تغییر نام، اخطار)
-// ==========================================
-
-// ۱. اضافه کردن دکمه "سه نقطه" به هدر چت‌ها
-// ما تابع ساخت چت را بازنویسی می‌کنیم تا دکمه منو اضافه شود
-const originalChatShell = chatShell;
-window.chatShell = function(title, sub, extra, sendFn) {
-    // ساخت چت اصلی
-    originalChatShell(title, sub, extra, sendFn);
-    // پیدا کردن هدر چت و اضافه کردن دکمه سه نقطه
-    const topBar = document.querySelector('.chat .top');
-    if (topBar) {
-        const menuBtn = document.createElement('button');
-        menuBtn.className = 'ic';
-        menuBtn.innerHTML = '⋮';
-        menuBtn.style.marginLeft = '8px';
-        menuBtn.onclick = () => showChatMenu(title);
-        topBar.appendChild(menuBtn);
-    }
-}
-
-// ۲. منوی سه نقطه در چت (گزارش و بلاک)
-function showChatMenu(title) {
-    // پیدا کردن آیدی کاربر از روی اسمش (چون در چت‌های خصوصی اسم طرف مقابل عنوان است)
-    // این یک روش ساده است. برای گروه‌ها فعلاً گزارش کلی می‌گذاریم
-    sheet(`<h3>مدیریت: ${esc(title)}</h3>
-        <div class="mute" style="margin-bottom:10px">گزارش تخلف:</div>
-        ${["مزاحمت","عکس نامناسب","کلاهبرداری","زیر ۱۸ سال"].map(r=>`<button class="btn ghost" onclick="reportChat('${title}','${r}')">🚩 ${r}</button>`).join("")}
-        <button class="btn ghost" onclick="X()">انصراف</button>
-    `);
-}
-
-async function reportChat(title, reason) {
-    // ثبت گزارش در دیتابیس
-    await SB.from("reports").insert({
-        reporter: me.id,
-        target: me.id, // به عنوان گزارش کلی ثبت می‌شود
-        reason: `گزارش چت با ${title} - دلیل: ${reason}`
-    });
-    X();
-    toast("✅ گزارش شما ثبت شد. مدیریت بررسی می‌کند.");
-}
-
-// ۳. تغییر نام کاربری
-const originalProfile2 = V.profile;
-window.V.profile = async function(M) {
-    // اجرای پروفایل اصلی
-    await originalProfile2(M);
-    
-    // پیدا کردن کارت اول (که نام کاربری در آن است) و اضافه کردن دکمه تغییر نام
-    const profileCard = M.querySelector('.card');
-    if (profileCard) {
-        const editNameBtn = document.createElement('button');
-        editNameBtn.className = 'btn sm ghost';
-        editNameBtn.style.marginTop = '10px';
-        editNameBtn.innerHTML = '✏️ تغییر نام کاربری';
-        editNameBtn.onclick = changeUsername;
-        profileCard.appendChild(editNameBtn);
-    }
-}
-
-function changeUsername() {
-    sheet(`<h3>تغییر نام کاربری</h3>
-        <input id="newUname" placeholder="نام کاربری جدید (انگلیسی)" maxlength="20">
-        <div class="mute" style="font-size:11px;margin-bottom:10px">نام کاربری فقط می‌تواند شامل حروف انگلیسی و عدد باشد.</div>
-        <button class="btn" onclick="saveUsername()">ذخیره</button>
-        <button class="btn ghost" onclick="X()">انصراف</button>
-    `);
-}
-
-async function saveUsername() {
-    const newName = document.getElementById("newUname").value.trim();
-    if (!/^[A-Za-z0-9_]{3,20}$/.test(newName)) return toast("نام کاربری نامعتبر است");
-    
-    const { error } = await SB.from("profiles").update({ username: newName }).eq("id", me.id);
-    if (error) {
-        if (error.message.includes("duplicate")) return toast("این نام قبلاً گرفته شده است");
-        return toast("خطا: " + error.message);
-    }
-    me.username = newName;
-    X();
-    toast("✅ نام کاربری با موفقیت تغییر کرد");
-    go("profile");
-}
-
-// ۴. ارسال هشدار (Warning) واقعی توسط ادمین
-const originalRAct2 = rAct;
-window.rAct = async function(id, t, s) {
-    if (s === 'warned') {
-        // ارسال یک پیام خصوصی خودکار از طرف سیستم به کاربر
-        await SB.from("messages").insert({
-            from_id: me.id, 
-            to_id: t, 
-            body: "⚠️ اخطار مدیریت: شما به دلیل نقض قوانین گزارش شده‌اید. لطفاً قوانین را رعایت کنید. در صورت تکرار، حساب شما مسدود خواهد شد."
-        });
-    }
-    // اجرای تابع اصلی ادمین
-    await originalRAct2(id, t, s);
-}
-
-  </script>
-  <script>
-// ==========================================
-// بسته ارتقای پیام‌رسان (ارسال عکس در گروه، حذف گروه، عکس پروفایل)
-// ==========================================
-
-// ۱. ارسال عکس در گروه
-// بازنویسی تابع باز کردن گروه برای اضافه کردن دکمه آپلود عکس
-const originalOpenG = openG;
-window.openG = async function(id) {
-    await originalOpenG(id);
-    // پیدا کردن نوار ارسال پیام
-    const sendDiv = document.querySelector('.chat .send');
-    if (sendDiv) {
-        const imgBtn = document.createElement('button');
-        imgBtn.className = 'ic';
-        imgBtn.innerHTML = '🖼️';
-        imgBtn.style.fontSize = '20px';
-        imgBtn.onclick = () => uploadGroupImg(id);
-        // اضافه کردن دکمه عکس به ابتدای نوار ارسال
-        sendDiv.prepend(imgBtn);
-    }
-}
-
-function uploadGroupImg(gid) {
-    const input = document.createElement('input');
-    input.type = 'file';
-    input.accept = 'image/*';
-    input.onchange = async (e) => {
-        const file = e.target.files[0];
-        if (!file) return;
-        toast("در حال ارسال عکس...");
-        
-        // فشرده‌سازی و آپلود (استفاده از تابع shrink که در کد اصلی بود)
-        const body = await shrink(file, 800);
-        const path = `groups/${gid}/${Date.now()}.jpg`;
-        const up = await SB.storage.from("media").upload(path, body, {contentType: "image/jpeg"});
-        
-        if (up.error) return toast("خطا در آپلود: " + up.error.message);
-        
-        const url = SB.storage.from("media").getPublicUrl(path).data.publicUrl;
-        // ارسال به عنوان پیام (با تگ IMG برای تشخیص در نمایش)
-        await SB.from("group_messages").insert({group_id: gid, user_id: me.id, body: "🖼️" + url});
-    };
-    input.click();
-}
-
-// ۲. نمایش عکس در پیام‌ها
-const originalBub = bub;
-window.bub = function(m, name, g) {
-    // اگر پیام با 🖼️ شروع می‌شد، آن را به تگ img تبدیل کن
-    if (m.body && m.body.startsWith("🖼️")) {
-        const url = m.body.replace("🖼️", "");
-        m.body = `<img src="${url}" style="max-width:100%;border-radius:10px;margin-top:5px">`;
-    }
-    originalBub(m, name, g);
-}
-
-// ۳. حذف گروه
-const originalChatShell2 = chatShell;
-window.chatShell = function(title, sub, extra, sendFn) {
-    originalChatShell2(title, sub, extra, sendFn);
-    
-    // اضافه کردن دکمه تنظیمات گروه اگر در گروه هستیم
-    if (sub === "گروه") {
-        const topBar = document.querySelector('.chat .top');
-        if (topBar) {
-            const menuBtn = document.createElement('button');
-            menuBtn.className = 'ic';
-            menuBtn.innerHTML = '⚙️'; // دکمه تنظیمات
-            menuBtn.style.marginLeft = '8px';
-            menuBtn.onclick = () => showGroupSettings(title);
-            topBar.appendChild(menuBtn);
-        }
-    }
-}
-
-function showGroupSettings(groupName) {
-    // پیدا کردن آیدی گروه از روی اسم (کمی پیچیده است، اما برای سادگی یک منو باز می‌کنیم)
-    sheet(`<h3>تنظیمات گروه</h3>
-        <button class="btn ghost" onclick="deleteGroupByName('${esc(groupName)}')">🗑 حذف گروه (فقط سازنده/مدیر)</button>
-        <div class="mute" style="margin-top:10px">تغییر عکس گروه به زودی...</div>
-        <button class="btn" onclick="X()">بستن</button>
-    `);
-}
-
-async function deleteGroupByName(name) {
-    if (!confirm("آیا مطمئن هستید که می‌خواهید این گروه را حذف کنید؟")) return;
-    
-    // حذف گروه از دیتابیس
-    const { error } = await SB.from("groups").delete().eq("name", name);
-    if (error) return toast("خطا: " + error.message);
-    
-    X();
-    closeChat();
-    toast("✅ گروه با موفقیت حذف شد");
-    go("groups");
-}
-
-// ۴. تغییر عکس پروفایل در گروه (شبیه به پروفایل اصلی)
-// این کد را به تابع پروفایل اضافه می‌کنیم
-const originalProfile3 = V.profile;
-window.V.profile = async function(M) {
-    await originalProfile3(M);
-    
-    // اضافه کردن دکمه تغییر عکس به صفحه پروفایل (اگر قبلاً نبوده)
-    const profileCard = M.querySelector('.card');
-    if (profileCard) {
-        // بررسی اینکه آیا دکمه تغییر عکس قبلاً اضافه شده یا نه (برای جلوگیری از تکرار)
-        if (!profileCard.querySelector('.change-avatar-btn')) {
-            const label = document.createElement('label');
-            label.className = 'mute change-avatar-btn';
-            label.style.cursor = 'pointer';
-            label.style.display = 'block';
-            label.style.margin = '8px';
-            label.innerHTML = '📷 تغییر عکس پروفایل';
-            
-            const input = document.createElement('input');
-            input.type = 'file';
-            input.accept = 'image/*';
-            input.hidden = true;
-            input.onchange = function() { setAv(this); };
-            
-            label.appendChild(input);
-            // درج در زیر عکس پروفایل
-            const avDiv = profileCard.querySelector('.av');
-            if (avDiv) avDiv.after(label);
-        }
-    }
-}
-  </script>
 </html>
