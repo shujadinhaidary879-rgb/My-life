@@ -469,5 +469,112 @@ function shareApp() {
     }
 }
     </script>
+    <script>
+// ==========================================
+// کد جامع مدیریت (گزارش‌ها، نمایش عکس و متن، هشدار و مسدودی)
+// ==========================================
+
+// ۱. بازنویسی تابع گزارش برای ذخیره هر نوع پیام (متن، عکس، ویدیو)
+window.rep = async function(targetId, reason) {
+    let msgText = "بدون پیام";
+    let msgType = "text";
+
+    // پیدا کردن آخرین پیام در چت
+    const msgs = document.querySelectorAll('#ms .m');
+    if (msgs.length > 0) {
+        const lastMsg = msgs[msgs.length - 1];
+        // بررسی اینکه آیا پیام شامل عکس است یا نه
+        const img = lastMsg.querySelector('img');
+        if (img) {
+            msgText = img.src;
+            msgType = "image";
+        } else {
+            msgText = lastMsg.innerText || "پیام حاوی رسانه";
+        }
+    }
+
+    const r = await SB.from("reports").insert({
+        reporter: me.id, 
+        target: targetId, 
+        reason: reason,
+        message_content: msgText,
+        message_type: msgType // ذخیره نوع پیام
+    });
+    
+    if(r.error) return toast("خطا: " + r.error.message);
+    X();
+    toast("✅ گزارش با موفقیت ثبت شد.");
+}
+
+// ۲. پنل ادمین: نمایش گزارش‌ها با عکس/متن و دکمه‌های مدیریت
+const originalAdminFinal = V.admin;
+window.V.admin = async function(M) {
+    await originalAdminFinal(M);
+
+    // واکشی گزارش‌ها همراه با اسم کاربر
+    const { data: reports } = await SB.from("reports")
+        .select("*, profiles!reports_target_fkey(username)")
+        .eq("status", "new")
+        .order("id", {ascending: false});
+
+    if (reports && reports.length > 0) {
+        let newHtml = `<h3 style="color:#ff3d8b">گزارش‌های جدید</h3>`;
+        
+        reports.forEach(x => {
+            const targetName = x.profiles ? x.profiles.username : "ناشناس";
+            
+            // ساخت محتوای پیام (اگر عکس بود، عکس را نشان بده)
+            let contentHtml = "";
+            if (x.message_type === 'image') {
+                contentHtml = `<img src="${esc(x.message_content)}" style="max-width:100%; border-radius:10px; margin:10px 0;">`;
+            } else {
+                contentHtml = `<div style="background:#241441; padding:10px; border-radius:10px; margin:10px 0; font-style:italic">💬 "${esc(x.message_content)}"</div>`;
+            }
+            
+            newHtml += `
+                <div class="card" style="border-right: 4px solid #ff3d8b; margin-bottom: 10px">
+                    <b>هدف: ${esc(targetName)}</b><br>
+                    <span class="mute">دلیل: ${esc(x.reason)}</span>
+                    ${contentHtml}
+                    <div class="acts">
+                        <button class="btn ghost sm" onclick="rAct(${x.id},'${x.target}','dismissed')">رد</button>
+                        <button class="btn ghost sm" style="color:#ffcc00" onclick="rAct(${x.id},'${x.target}','warned')">⚠️ هشدار</button>
+                        <button class="btn sm" style="background:#ff3d8b" onclick="rAct(${x.id},'${x.target}','banned')">🚫 بن</button>
+                    </div>
+                </div>
+            `;
+        });
+
+        // جایگزینی بخش گزارش‌های قبلی
+        const h3s = M.querySelectorAll('h3');
+        for (let h of h3s) {
+            if (h.textContent.includes("گزارش")) {
+                let next = h.nextElementSibling;
+                while (next && next.tagName !== 'H3') {
+                    const toRemove = next;
+                    next = next.nextElementSibling;
+                    toRemove.remove();
+                }
+                h.insertAdjacentHTML('afterend', newHtml);
+                h.style.display = 'none'; 
+                break;
+            }
+        }
+    }
+}
+
+// ۳. اصلاح سیستم هشدار (ارسال پیام واقعی)
+const finalRAct = rAct;
+window.rAct = async function(id, t, s) {
+    if (s === 'warned') {
+        await SB.from("messages").insert({
+            from_id: me.id, 
+            to_id: t, 
+            body: "⚠️ اخطار از طرف مدیریت: شما به دلیل نقض قوانین گزارش شده‌اید. لطفاً قوانین را رعایت کنید. در صورت تکرار، حساب شما مسدود خواهد شد."
+        });
+    }
+    await finalRAct(id, t, s);
+}
+    </script>
 </body>
 </html>
