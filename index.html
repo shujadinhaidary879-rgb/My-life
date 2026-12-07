@@ -342,4 +342,107 @@ async function repGroupMsg(reason) {
     toast("✅ گزارش شما برای مدیریت ثبت شد");
 }
   </script>
+  <script>
+// ==========================================
+// بسته ارتقای اپلیکیشن (دکمه منو در چت، تغییر نام، اخطار)
+// ==========================================
+
+// ۱. اضافه کردن دکمه "سه نقطه" به هدر چت‌ها
+// ما تابع ساخت چت را بازنویسی می‌کنیم تا دکمه منو اضافه شود
+const originalChatShell = chatShell;
+window.chatShell = function(title, sub, extra, sendFn) {
+    // ساخت چت اصلی
+    originalChatShell(title, sub, extra, sendFn);
+    // پیدا کردن هدر چت و اضافه کردن دکمه سه نقطه
+    const topBar = document.querySelector('.chat .top');
+    if (topBar) {
+        const menuBtn = document.createElement('button');
+        menuBtn.className = 'ic';
+        menuBtn.innerHTML = '⋮';
+        menuBtn.style.marginLeft = '8px';
+        menuBtn.onclick = () => showChatMenu(title);
+        topBar.appendChild(menuBtn);
+    }
+}
+
+// ۲. منوی سه نقطه در چت (گزارش و بلاک)
+function showChatMenu(title) {
+    // پیدا کردن آیدی کاربر از روی اسمش (چون در چت‌های خصوصی اسم طرف مقابل عنوان است)
+    // این یک روش ساده است. برای گروه‌ها فعلاً گزارش کلی می‌گذاریم
+    sheet(`<h3>مدیریت: ${esc(title)}</h3>
+        <div class="mute" style="margin-bottom:10px">گزارش تخلف:</div>
+        ${["مزاحمت","عکس نامناسب","کلاهبرداری","زیر ۱۸ سال"].map(r=>`<button class="btn ghost" onclick="reportChat('${title}','${r}')">🚩 ${r}</button>`).join("")}
+        <button class="btn ghost" onclick="X()">انصراف</button>
+    `);
+}
+
+async function reportChat(title, reason) {
+    // ثبت گزارش در دیتابیس
+    await SB.from("reports").insert({
+        reporter: me.id,
+        target: me.id, // به عنوان گزارش کلی ثبت می‌شود
+        reason: `گزارش چت با ${title} - دلیل: ${reason}`
+    });
+    X();
+    toast("✅ گزارش شما ثبت شد. مدیریت بررسی می‌کند.");
+}
+
+// ۳. تغییر نام کاربری
+const originalProfile2 = V.profile;
+window.V.profile = async function(M) {
+    // اجرای پروفایل اصلی
+    await originalProfile2(M);
+    
+    // پیدا کردن کارت اول (که نام کاربری در آن است) و اضافه کردن دکمه تغییر نام
+    const profileCard = M.querySelector('.card');
+    if (profileCard) {
+        const editNameBtn = document.createElement('button');
+        editNameBtn.className = 'btn sm ghost';
+        editNameBtn.style.marginTop = '10px';
+        editNameBtn.innerHTML = '✏️ تغییر نام کاربری';
+        editNameBtn.onclick = changeUsername;
+        profileCard.appendChild(editNameBtn);
+    }
+}
+
+function changeUsername() {
+    sheet(`<h3>تغییر نام کاربری</h3>
+        <input id="newUname" placeholder="نام کاربری جدید (انگلیسی)" maxlength="20">
+        <div class="mute" style="font-size:11px;margin-bottom:10px">نام کاربری فقط می‌تواند شامل حروف انگلیسی و عدد باشد.</div>
+        <button class="btn" onclick="saveUsername()">ذخیره</button>
+        <button class="btn ghost" onclick="X()">انصراف</button>
+    `);
+}
+
+async function saveUsername() {
+    const newName = document.getElementById("newUname").value.trim();
+    if (!/^[A-Za-z0-9_]{3,20}$/.test(newName)) return toast("نام کاربری نامعتبر است");
+    
+    const { error } = await SB.from("profiles").update({ username: newName }).eq("id", me.id);
+    if (error) {
+        if (error.message.includes("duplicate")) return toast("این نام قبلاً گرفته شده است");
+        return toast("خطا: " + error.message);
+    }
+    me.username = newName;
+    X();
+    toast("✅ نام کاربری با موفقیت تغییر کرد");
+    go("profile");
+}
+
+// ۴. ارسال هشدار (Warning) واقعی توسط ادمین
+const originalRAct2 = rAct;
+window.rAct = async function(id, t, s) {
+    if (s === 'warned') {
+        // ارسال یک پیام خصوصی خودکار از طرف سیستم به کاربر
+        await SB.from("messages").insert({
+            from_id: me.id, 
+            to_id: t, 
+            body: "⚠️ اخطار مدیریت: شما به دلیل نقض قوانین گزارش شده‌اید. لطفاً قوانین را رعایت کنید. در صورت تکرار، حساب شما مسدود خواهد شد."
+        });
+    }
+    // اجرای تابع اصلی ادمین
+    await originalRAct2(id, t, s);
+}
+
+  </script>
 </html>
