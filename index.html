@@ -421,5 +421,53 @@ window.V.admin = async function(M) {
     }
 }
 </script>
+    <script>
+// --- قابلیت اشتراک‌گذاری اپلیکیشن ---
+// این کد یک دکمه به نوار بالای برنامه اضافه می‌کند
+document.addEventListener("DOMContentLoaded", function() {
+    // منتظر می‌مانیم تا صفحه اصلی برنامه لود شود
+    const checkExist = setInterval(function() {
+        const topBar = document.querySelector('.top');
+        if (topBar) {
+            // اگر دکمه قبلاً اضافه نشده بود
+            if (!document.getElementById('share-btn')) {
+                const shareBtn = document.createElement('button');
+                shareBtn.id = 'share-btn';
+                shareBtn.className = 'ic';
+                shareBtn.innerHTML = '🔗'; // یا آیکون اشتراک‌گذاری
+                shareBtn.style.marginRight = '10px';
+                shareBtn.onclick = shareApp;
+                
+                // اضافه کردن دکمه به سمت چپ نوار بالا
+                topBar.insertBefore(shareBtn, topBar.firstChild);
+            }
+            clearInterval(checkExist); // توقف بررسی پس از پیدا شدن نوار
+        }
+    }, 1000); // هر ۱ ثانیه چک می‌کند
+});
+
+function shareApp() {
+    const appLink = "https://shujadinhaidary879-rgb.github.io/My-life/"; // لینک سایت شما
+    const shareText = "به اپلیکیشن My Life بپیوند! جای خوبی برای پیدا کردن دوستان جدید 💜";
+
+    if (navigator.share) {
+        // استفاده از API اشتراک‌گذاری مرورگر (روی اکثر گوشی‌های مدرن کار می‌کند)
+        navigator.share({
+            title: 'My Life',
+            text: shareText,
+            url: appLink
+        }).catch((error) => console.log('خطا در اشتراک‌گذاری:', error));
+    } else {
+        // روش جایگزین برای مرورگرهایی که از این قابلیت پشتیبانی نمی‌کنند (کپی کردن لینک)
+        const tempInput = document.createElement("input");
+        tempInput.value = appLink;
+        document.body.appendChild(tempInput);
+        tempInput.select();
+        document.execCommand("copy");
+        document.body.removeChild(tempInput);
+        toast("✅ لینک دانلود کپی شد! آن را برای دوستانتان بفرستید.");
+    }
+}
+    </script>
 </body>
 </html>
