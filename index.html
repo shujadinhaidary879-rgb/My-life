@@ -600,5 +600,21 @@ window.newG = async function() {
     go("groups");
 }
     </script>
+    <script>
+// --- اصلاح نهایی و قطعی حذف گروه برای مدیر ---
+async function deleteGroupByName(name) {
+    X(); // بستن پنجره
+    const { data: g } = await SB.from("groups").select("id").eq("name", name).single();
+    if (!g) return toast("گروه پیدا نشد");
+    
+    // حذف گروه بدون چک کردن مالکیت (چون قانون دیتابیس رو باز کردیم)
+    const { error } = await SB.from("groups").delete().eq("id", g.id);
+    if (error) return toast("خطا در حذف: " + error.message);
+    
+    closeChat();
+    toast("✅ گروه با موفقیت حذف شد");
+    go("groups");
+}
+    </script>
 </body>
 </html>
