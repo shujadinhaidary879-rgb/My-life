@@ -169,5 +169,22 @@ async function unblk(id){
   go("discover"); // بازگشت به صفحه کشف
 }
   </script>
+  <script>
+// --- اصلاحیه: سیستم آنلاین و آفلاین خودکار ---
+// این کد تضمین می‌کند که هر ۳۰ ثانیه وضعیت شما آنلاین بماند
+setInterval(() => {
+    if (typeof me !== 'undefined' && me && me.id) {
+        SB.from("profiles").update({last_seen: new Date().toISOString()}).eq("id", me.id);
+    }
+}, 30000); // 30,000 میلی‌ثانیه = ۳۰ ثانیه
+
+// اضافه کردن یک رویداد که وقتی کاربر از اپ خارج می‌شود، زمان آفلاین شدن را ثبت کند (اختیاری)
+window.addEventListener('beforeunload', () => {
+    if (typeof me !== 'undefined' && me && me.id) {
+        // اگر خواستید موقع بستن، سریع آفلاین شود، این خط را از کامنت خارج کنید
+        // SB.from("profiles").update({last_seen: new Date(0).toISOString()}).eq("id", me.id);
+    }
+});
+  </script>
 </body>
 </html>
