@@ -445,4 +445,134 @@ window.rAct = async function(id, t, s) {
 }
 
   </script>
+  <script>
+// ==========================================
+// بسته ارتقای پیام‌رسان (ارسال عکس در گروه، حذف گروه، عکس پروفایل)
+// ==========================================
+
+// ۱. ارسال عکس در گروه
+// بازنویسی تابع باز کردن گروه برای اضافه کردن دکمه آپلود عکس
+const originalOpenG = openG;
+window.openG = async function(id) {
+    await originalOpenG(id);
+    // پیدا کردن نوار ارسال پیام
+    const sendDiv = document.querySelector('.chat .send');
+    if (sendDiv) {
+        const imgBtn = document.createElement('button');
+        imgBtn.className = 'ic';
+        imgBtn.innerHTML = '🖼️';
+        imgBtn.style.fontSize = '20px';
+        imgBtn.onclick = () => uploadGroupImg(id);
+        // اضافه کردن دکمه عکس به ابتدای نوار ارسال
+        sendDiv.prepend(imgBtn);
+    }
+}
+
+function uploadGroupImg(gid) {
+    const input = document.createElement('input');
+    input.type = 'file';
+    input.accept = 'image/*';
+    input.onchange = async (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+        toast("در حال ارسال عکس...");
+        
+        // فشرده‌سازی و آپلود (استفاده از تابع shrink که در کد اصلی بود)
+        const body = await shrink(file, 800);
+        const path = `groups/${gid}/${Date.now()}.jpg`;
+        const up = await SB.storage.from("media").upload(path, body, {contentType: "image/jpeg"});
+        
+        if (up.error) return toast("خطا در آپلود: " + up.error.message);
+        
+        const url = SB.storage.from("media").getPublicUrl(path).data.publicUrl;
+        // ارسال به عنوان پیام (با تگ IMG برای تشخیص در نمایش)
+        await SB.from("group_messages").insert({group_id: gid, user_id: me.id, body: "🖼️" + url});
+    };
+    input.click();
+}
+
+// ۲. نمایش عکس در پیام‌ها
+const originalBub = bub;
+window.bub = function(m, name, g) {
+    // اگر پیام با 🖼️ شروع می‌شد، آن را به تگ img تبدیل کن
+    if (m.body && m.body.startsWith("🖼️")) {
+        const url = m.body.replace("🖼️", "");
+        m.body = `<img src="${url}" style="max-width:100%;border-radius:10px;margin-top:5px">`;
+    }
+    originalBub(m, name, g);
+}
+
+// ۳. حذف گروه
+const originalChatShell2 = chatShell;
+window.chatShell = function(title, sub, extra, sendFn) {
+    originalChatShell2(title, sub, extra, sendFn);
+    
+    // اضافه کردن دکمه تنظیمات گروه اگر در گروه هستیم
+    if (sub === "گروه") {
+        const topBar = document.querySelector('.chat .top');
+        if (topBar) {
+            const menuBtn = document.createElement('button');
+            menuBtn.className = 'ic';
+            menuBtn.innerHTML = '⚙️'; // دکمه تنظیمات
+            menuBtn.style.marginLeft = '8px';
+            menuBtn.onclick = () => showGroupSettings(title);
+            topBar.appendChild(menuBtn);
+        }
+    }
+}
+
+function showGroupSettings(groupName) {
+    // پیدا کردن آیدی گروه از روی اسم (کمی پیچیده است، اما برای سادگی یک منو باز می‌کنیم)
+    sheet(`<h3>تنظیمات گروه</h3>
+        <button class="btn ghost" onclick="deleteGroupByName('${esc(groupName)}')">🗑 حذف گروه (فقط سازنده/مدیر)</button>
+        <div class="mute" style="margin-top:10px">تغییر عکس گروه به زودی...</div>
+        <button class="btn" onclick="X()">بستن</button>
+    `);
+}
+
+async function deleteGroupByName(name) {
+    if (!confirm("آیا مطمئن هستید که می‌خواهید این گروه را حذف کنید؟")) return;
+    
+    // حذف گروه از دیتابیس
+    const { error } = await SB.from("groups").delete().eq("name", name);
+    if (error) return toast("خطا: " + error.message);
+    
+    X();
+    closeChat();
+    toast("✅ گروه با موفقیت حذف شد");
+    go("groups");
+}
+
+// ۴. تغییر عکس پروفایل در گروه (شبیه به پروفایل اصلی)
+// این کد را به تابع پروفایل اضافه می‌کنیم
+const originalProfile3 = V.profile;
+window.V.profile = async function(M) {
+    await originalProfile3(M);
+    
+    // اضافه کردن دکمه تغییر عکس به صفحه پروفایل (اگر قبلاً نبوده)
+    const profileCard = M.querySelector('.card');
+    if (profileCard) {
+        // بررسی اینکه آیا دکمه تغییر عکس قبلاً اضافه شده یا نه (برای جلوگیری از تکرار)
+        if (!profileCard.querySelector('.change-avatar-btn')) {
+            const label = document.createElement('label');
+            label.className = 'mute change-avatar-btn';
+            label.style.cursor = 'pointer';
+            label.style.display = 'block';
+            label.style.margin = '8px';
+            label.innerHTML = '📷 تغییر عکس پروفایل';
+            
+            const input = document.createElement('input');
+            input.type = 'file';
+            input.accept = 'image/*';
+            input.hidden = true;
+            input.onchange = function() { setAv(this); };
+            
+            label.appendChild(input);
+            // درج در زیر عکس پروفایل
+            const avDiv = profileCard.querySelector('.av');
+            if (avDiv) avDiv.after(label);
+        }
+    }
+}
+  </script>
 </html>
