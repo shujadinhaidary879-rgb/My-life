@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b0614">
+<title>My Life</title>
+<style>
+:root{--bg:#0b0614;--card:#1a0f2e;--card2:#241441;--pink:#ff3d8b;--purple:#8a3ffc;--text:#f6ecff;--mute:#b9a6d6;--line:#3a2561}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:radial-gradient(circle at 50% -10%,#3b1470 0,var(--bg) 55%) fixed;color:var(--text);font-family:Vazirmatn,Tahoma,sans-serif;min-height:100vh;max-width:520px;margin:auto;padding-top:env(safe-area-inset-top,0)}
+button{font:inherit;cursor:pointer;border:0;color:inherit}
+input,textarea,select{font:inherit;width:100%;background:var(--card2);border:1px solid var(--line);color:var(--text);border-radius:14px;padding:12px;margin:6px 0;outline:0}
+.btn{background:linear-gradient(135deg,var(--pink),var(--purple));padding:13px 20px;border-radius:30px;font-weight:700;box-shadow:0 0 18px #ff3d8b66;width:100%;margin:6px 0;display:block;text-align:center;text-decoration:none;color:#fff}
+.btn.ghost{background:var(--card2);box-shadow:none;border:1px solid var(--line)}
+.btn.sm{width:auto;padding:8px 14px;font-size:13px;display:inline-block}
+main{padding:16px 16px 92px}
+.logo{font-family:Georgia,serif;font-style:italic;font-size:26px;font-weight:700;background:linear-gradient(90deg,#ff7ab8,#c08bff);-webkit-background-clip:text;background-clip:text;color:transparent;direction:ltr;display:inline-block}
+.hero{text-align:center;padding:30px 0 6px}.hero .logo{font-size:44px}
+.heart{font-size:80px;filter:drop-shadow(0 0 22px #ff3d8b);animation:b 1.4s infinite}
+@keyframes b{0%,100%{transform:scale(1)}30%{transform:scale(1.15)}}
+.top{display:flex;justify-content:space-between;align-items:center;padding:12px 16px;position:sticky;top:0;background:#0b0614ee;z-index:5}
+nav{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:520px;display:flex;background:#12091fee;border-top:1px solid var(--line);padding:6px 0 calc(6px + env(safe-area-inset-bottom,0));z-index:6}
+nav button{flex:1;background:none;font-size:11px;color:var(--mute)}nav button b{display:block;font-size:21px}nav button.on{color:var(--pink)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:14px;margin:10px 0}
+.av{width:56px;height:56px;border-radius:50%;display:grid;place-items:center;font-size:28px;flex:none;background:linear-gradient(135deg,#ff3d8b,#8a3ffc);position:relative;margin:auto}
+.od{position:absolute;bottom:1px;left:1px;width:13px;height:13px;border-radius:50%;background:#34e57a;border:2px solid var(--card)}.od.off{background:#777}
+.row{display:flex;gap:12px;align-items:center}.grow{flex:1;min-width:0}.mute{color:var(--mute);font-size:13px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.pc{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:14px 10px;text-align:center}
+.acts{display:flex;justify-content:center;gap:8px;margin-top:8px}
+.ic{background:var(--card2);border-radius:50%;width:38px;height:38px;font-size:17px;border:1px solid var(--line)}.ic.act{background:var(--pink)}
+.tabs{display:flex;gap:8px;margin:8px 0}.tabs button{flex:1;padding:9px;border-radius:20px;background:var(--card2);border:1px solid var(--line)}.tabs button.on{background:linear-gradient(135deg,var(--pink),var(--purple))}
+.strip{display:flex;gap:12px;overflow-x:auto;padding:8px 0;text-align:center}.strip small{display:block}
+.chat{position:fixed;inset:0;max-width:520px;margin:auto;background:var(--bg);z-index:20;display:flex;flex-direction:column}
+.msgs{flex:1;overflow:auto;padding:12px;display:flex;flex-direction:column;gap:8px}
+.m{max-width:78%;padding:9px 13px;border-radius:18px;font-size:14px;line-height:1.7;background:var(--card2)}.m.me{align-self:flex-start;background:linear-gradient(135deg,var(--pink),var(--purple))}.m small{display:block;color:#ffd6ea;font-size:11px}
+.send{display:flex;gap:8px;padding:10px 10px calc(10px + env(safe-area-inset-bottom,0));border-top:1px solid var(--line)}.send input{margin:0}.send .ic{width:46px;height:46px;flex:none}
+.sheet{position:fixed;inset:0;z-index:30;background:#0b0614f5;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:20px;text-align:center}.sheet>*{max-width:320px;width:100%}
+.ck{display:flex;align-items:center;gap:12px;cursor:pointer}.ck input{width:26px;height:26px;margin:0;padding:0;accent-color:#ff3d8b}
+.md{width:100%;border-radius:16px;margin:8px 0;max-height:70vh;background:#000}
+.toast{position:fixed;top:70px;left:50%;transform:translateX(-50%);background:var(--pink);padding:9px 18px;border-radius:20px;z-index:50}.err{color:#ff8fb8;font-size:13px}.ed{font-size:11px;opacity:.7}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script>
+const SB=supabase.createClient("https://kcvjqwsjjgfxqrpgejrg.supabase.co","sb_publishable_MjftweDrZaaU1uLwjnYitg_7CVTFdU1");
+const $=s=>document.querySelector(s),esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])),fa=n=>String(n).replace(/\d/g,d=>"۰۱۲۳۴۵۶۷۸۹"[d]);
+let me=null,zone="girls",cur="discover",chatCh=null;const UN={};
+const toast=t=>{const d=document.createElement("div");d.className="toast";d.textContent=t;document.body.appendChild(d);setTimeout(()=>d.remove(),2200)};
+const on=u=>Date.now()-new Date(u.last_seen)<18e4;
+const av=u=>`<div class="av" ${u.avatar?`style="background:url('${esc(u.avatar)}') center/cover"`:""}>${u.avatar?"":(u.zone==="girls"?"👩":"👨")}<span class="od ${on(u)?"":"off"}"></span></div>`;
+const em=u=>u.toLowerCase()+"@mylife.app";
+const sheet=h=>{const o=document.createElement("div");o.className="sheet";o.id="sheet";o.innerHTML=h;document.body.appendChild(o)};
+const X=()=>$("#sheet")&&$("#sheet").remove();
+
+function authUI(m,msg=""){const su=m==="signup";$("#app").innerHTML=`<main><div class="hero"><div class="heart">💜</div><div class="logo">My Life</div><p class="mute">فقط برای ۱۸ سال به بالا</p></div>
+<input id="u" placeholder="نام کاربری (انگلیسی، ۳ تا ۲۰ حرف)" autocapitalize="none" autocomplete="username">
+${su?`<input id="a" type="number" inputmode="numeric" placeholder="سن (حداقل ۱۸)"><select id="z"><option value="girls">🌸 Girls Zone - دختر</option><option value="boys">💎 Boys Zone - پسر</option></select><label class="card ck"><input id="ok" type="checkbox"><span>۱۸ سال یا بیشتر دارم و قوانین را می‌پذیرم</span></label>`:""}
+<input id="p" type="password" placeholder="رمز عبور (حداقل ۸ حرف)" autocomplete="current-password"><div id="e" class="err">${msg}</div>
+<button class="btn" onclick="doAuth(${su})">${su?"ثبت‌نام":"ورود"}</button><button class="btn ghost" onclick="authUI('${su?"login":"signup"}')">${su?"حساب دارم":"حساب ندارم"}</button>
+<p class="mute" style="text-align:center;font-size:12px">ایمیل و شماره لازم نیست. اگر رمز را فراموش کنید قابل بازیابی نیست.</p></main>`}
+async function doAuth(su){const u=$("#u").value.trim(),p=$("#p").value,e=$("#e");e.textContent="";
+if(!/^[A-Za-z0-9_]{3,20}$/.test(u))return e.textContent="نام کاربری: فقط حروف انگلیسی، عدد و _ (۳ تا ۲۰ حرف)";if(p.length<8)return e.textContent="رمز حداقل ۸ حرف باشد";
+if(su){const a=+$("#a").value;if(!a||a<18)return e.textContent="این برنامه فقط برای بالای ۱۸ سال است";if(!$("#ok").checked)return e.textContent="تایید سنی و قوانین لازم است";
+const {data,error}=await SB.auth.signUp({email:em(u),password:p});if(error)return e.textContent=/already/i.test(error.message)?"این نام قبلاً گرفته شده":error.message;
+if(!data.session)return e.textContent="مدیر: در Supabase گزینه Confirm email را خاموش کنید";
+const r=await SB.from("profiles").insert({id:data.user.id,username:u,age:a,zone:$("#z").value,bio:"سلام! من تازه عضو My Life شدم 💜"});
+if(r.error){await SB.auth.signOut();return e.textContent=/duplicate/i.test(r.error.message)?"این نام قبلاً گرفته شده":r.error.message}return load(data.user.id)}
+const {data,error}=await SB.auth.signInWithPassword({email:em(u),password:p});if(error)return e.textContent="نام کاربری یا رمز اشتباه است";load(data.user.id)}
+async function load(id){const {data}=await SB.from("profiles").select("*").eq("id",id).single();
+if(!data||data.banned){await SB.auth.signOut();return authUI("login",data&&data.banned?"حساب شما مسدود شده است":"")}
+me=data;const T=[["reels","🎞","ریلز"],["discover","🔥","کشف"],["chats","💬","پیام"],["groups","👥","گروه"],["profile","👤","من"]];if(me.is_admin)T.push(["admin","🛡","مدیر"]);
+$("#app").innerHTML=`<div class="top"><span class="logo">My Life</span></div><main id="m"></main><nav>${T.map(t=>`<button id="n_${t[0]}" onclick="go('${t[0]}')"><b>${t[1]}</b>${t[2]}</button>`).join("")}</nav>`;
+SB.channel("inbox").on("postgres_changes",{event:"INSERT",schema:"public",table:"messages",filter:`to_id=eq.${me.id}`},()=>{if(!$("#chat"))toast("💬 پیام جدید")}).subscribe();
+setInterval(()=>SB.from("profiles").update({last_seen:new Date().toISOString()}).eq("id",me.id),6e4);SB.from("profiles").update({last_seen:new Date().toISOString()}).eq("id",me.id);
+const j=location.hash.match(/^#join-(\d+)$/);if(j){await SB.from("group_members").insert({group_id:+j[1],user_id:me.id});go("groups");return openG(+j[1])}go("discover")}
+async function go(v){cur=v;document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("on",b.id==="n_"+v));const M=$("#m");M.innerHTML='<p class="mute">...</p>';await V[v](M)}
+const V={};
+V.discover=async M=>{const [p,l,b,ms]=await Promise.all([SB.from("profiles").select("*").eq("zone",zone).neq("id",me.id).neq("rel","taken").order("last_seen",{ascending:false}).limit(40),SB.from("likes").select("to_id").eq("from_id",me.id),SB.from("blocks").select("blocked"),SB.from("messages").select("from_id,to_id").limit(300)]);
+const L=new Set((l.data||[]).map(x=>x.to_id)),B=new Set((b.data||[]).map(x=>x.blocked)),C=new Set((ms.data||[]).map(x=>x.from_id===me.id?x.to_id:x.from_id));
+M.innerHTML=`<h2>کشف</h2><div class="tabs"><button class="${zone==="girls"?"on":""}" onclick="zone='girls';go('discover')">🌸 Girls Zone</button><button class="${zone==="boys"?"on":""}" onclick="zone='boys';go('discover')">💎 Boys Zone</button></div><div class="grid">${(p.data||[]).filter(u=>!B.has(u.id)).map(u=>`<div class="pc">${av(u)}<b>${esc(u.username)}، ${fa(u.age)}</b><div class="mute">${esc(u.bio)}</div><div class="acts"><button class="ic ${L.has(u.id)?"act":""}" onclick="like('${u.id}',this)">❤️</button><button class="ic" onclick="openChat('${u.id}')">💬</button>${C.has(u.id)?`<button class="ic" onclick="more('${u.id}')">⋯</button>`:""}</div></div>`).join("")||'<p class="mute">فعلاً کسی نیست. لینک را به دوستانتان بدهید 💜</p>'}</div>`};
+async function like(id,b){const a=!b.classList.contains("act");const r=a?await SB.from("likes").upsert({from_id:me.id,to_id:id},{ignoreDuplicates:true}):await SB.from("likes").delete().eq("from_id",me.id).eq("to_id",id);if(r.error)return toast("لایک نشد: "+r.error.message);b.classList.toggle("act",a);toast(a?"❤️ لایک شد":"💔 برداشته شد")}
+V.chats=async M=>{const [ms,lk]=await Promise.all([SB.from("messages").select("*").order("created_at",{ascending:false}).limit(200),SB.from("likes").select("*")]);
+const last={};(ms.data||[]).forEach(m=>{const o=m.from_id===me.id?m.to_id:m.from_id;if(!last[o])last[o]=m});const K=lk.data||[];
+const match=K.filter(x=>x.from_id===me.id&&K.some(y=>y.from_id===x.to_id&&y.to_id===me.id)).map(x=>x.to_id);
+const ids=[...new Set([...Object.keys(last),...match])];const {data:ps}=ids.length?await SB.from("profiles").select("*").in("id",ids):{data:[]};const P=Object.fromEntries((ps||[]).map(u=>[u.id,u]));
+M.innerHTML=`<h2>پیام‌ها</h2>${match.length?`<div class="mute">💘 مچ‌ها</div><div class="strip">${match.map(i=>P[i]?`<div onclick="openChat('${i}')">${av(P[i])}<small>${esc(P[i].username)}</small></div>`:"").join("")}</div>`:""}${Object.keys(last).map(i=>P[i]?`<div class="card row" onclick="openChat('${i}')">${av(P[i])}<div class="grow"><b>${esc(P[i].username)}</b><div class="mute">${esc(last[i].body)}</div></div></div>`:"").join("")||'<p class="mute">هنوز گفتگویی ندارید</p>'}`};
+function chatShell(title,sub,extra,sendFn){const o=document.createElement("div");o.className="chat";o.id="chat";o.innerHTML=`<div class="top"><button class="ic" onclick="closeChat()">➡️</button><div class="grow" style="padding:0 10px"><b>${esc(title)}</b><div class="mute">${sub}</div></div>${extra}</div><div class="mute" style="text-align:center;font-size:12px;padding:6px">⚠️ پول، رمز و اطلاعات شخصی به کسی ندهید</div><div class="msgs" id="ms"></div><div class="send"><input id="mi" placeholder="پیام..." onkeydown="if(event.key==='Enter')${sendFn}"><button class="ic act" onclick="${sendFn}">➤</button></div>`;document.body.appendChild(o)}
+const draw=(d,m,name,g,mine)=>{d._m=m;d._name=name;d.innerHTML=(name?`<small>${esc(name)}</small>`:"")+(m.deleted?'<i class="mute">🚫 این پیام حذف شد</i>':esc(m.body)+(m.edited?' <span class="ed">(ویرایش شد)</span>':""));d.onclick=mine&&!m.deleted?()=>msgMenu(d.id):null};
+const bub=(m,name,g)=>{const mine=m.from_id===me.id||m.user_id===me.id,d=document.createElement("div");d.className="m "+(mine?"me":"");d.id=(g?"g":"p")+m.id;draw(d,m,name,g,mine);const s=$("#ms");if(s){s.appendChild(d);s.scrollTop=1e9}};
+async function openChat(id){const {data:u}=await SB.from("profiles").select("*").eq("id",id).single();if(!u)return;chatShell(u.username,on(u)?"آنلاین":"آفلاین","",`send('${id}')`);
+const {data}=await SB.from("messages").select("*").or(`and(from_id.eq.${me.id},to_id.eq.${id}),and(from_id.eq.${id},to_id.eq.${me.id})`).order("created_at").limit(200);(data||[]).forEach(m=>bub(m));
+chatCh=SB.channel("c"+id).on("postgres_changes",{event:"INSERT",schema:"public",table:"messages",filter:`to_id=eq.${me.id}`},p=>{if(p.new.from_id===id)bub(p.new)}).on("postgres_changes",{event:"UPDATE",schema:"public",table:"messages",filter:`to_id=eq.${me.id}`},p=>{const d=document.getElementById("p"+p.new.id);if(d)draw(d,p.new,null,false,false)}).subscribe()}
+async function send(id){const i=$("#mi"),t=i.value.trim();if(!t)return;i.value="";const {data,error}=await SB.from("messages").insert({from_id:me.id,to_id:id,body:t}).select().single();if(error)return toast("ارسال نشد");bub(data)}
+function closeChat(){if(chatCh)SB.removeChannel(chatCh);chatCh=null;$("#chat")&&$("#chat").remove();go(cur)}
+V.groups=async M=>{const [g,mm]=await Promise.all([SB.from("groups").select("*").order("id",{ascending:false}).limit(50),SB.from("group_members").select("group_id").eq("user_id",me.id)]);const J=new Set((mm.data||[]).map(x=>x.group_id));
+M.innerHTML=`<h2>گروه‌ها</h2><input id="gn" placeholder="نام گروه جدید" maxlength="30"><button class="btn sm" onclick="newG()">+ ساخت گروه</button>${(g.data||[]).map(x=>`<div class="card row"><div class="av" style="margin:0">👥</div><div class="grow"><b>${esc(x.name)}</b></div>${J.has(x.id)?`<button class="ic" onclick="openG(${x.id})">💬</button>`:`<button class="btn sm" onclick="joinG(${x.id})">پیوستن</button>`}</div>`).join("")}`};
+async function newG(){const n=$("#gn").value.trim();if(!n)return;const {data,error}=await SB.from("groups").insert({name:n,owner:me.id}).select().single();if(error)return toast("ساخته نشد");await SB.from("group_members").insert({group_id:data.id,user_id:me.id});go("groups")}
+async function joinG(id){await SB.from("group_members").insert({group_id:id,user_id:me.id});openG(id)}
+async function openG(id){const {data:g}=await SB.from("groups").select("*").eq("id",id).single();if(!g)return toast("گروه پیدا نشد");
+const link=location.origin+location.pathname+"#join-"+id;chatShell(g.name,"گروه",`<a class="ic" style="display:grid;place-items:center;text-decoration:none" target="_blank" rel="noopener" href="https://t.me/share/url?url=${encodeURIComponent(link)}&text=${encodeURIComponent("به گروه "+g.name+" در My Life بپیوند 💜")}">➕</a>`,`gsend(${id})`);
+const {data}=await SB.from("group_messages").select("*,profiles(username)").eq("group_id",id).order("id").limit(200);(data||[]).forEach(m=>{UN[m.user_id]=m.profiles?.username;bub(m,UN[m.user_id],1)});
+chatCh=SB.channel("g"+id).on("postgres_changes",{event:"INSERT",schema:"public",table:"group_messages",filter:`group_id=eq.${id}`},async p=>{if(p.new.user_id===me.id)return;if(!UN[p.new.user_id]){const {data:u}=await SB.from("profiles").select("username").eq("id",p.new.user_id).single();UN[p.new.user_id]=u?.username}bub(p.new,UN[p.new.user_id],1)}).on("postgres_changes",{event:"UPDATE",schema:"public",table:"group_messages",filter:`group_id=eq.${id}`},p=>{const d=document.getElementById("g"+p.new.id);if(d)draw(d,p.new,UN[p.new.user_id],true,p.new.user_id===me.id)}).subscribe()}
+async function gsend(id){const i=$("#mi"),t=i.value.trim();if(!t)return;i.value="";const {data,error}=await SB.from("group_messages").insert({group_id:id,user_id:me.id,body:t}).select().single();if(error)return toast("ارسال نشد");bub(data,me.username,1)}
+V.reels=async M=>{const {data,error}=await SB.from("reels").select("*,profiles(username)").order("id",{ascending:false}).limit(30);const R=data||[],ids=R.map(r=>r.id);
+const [lk,cm]=ids.length?await Promise.all([SB.from("reel_likes").select("reel_id,user_id").in("reel_id",ids),SB.from("reel_comments").select("reel_id").in("reel_id",ids)]):[{data:[]},{data:[]}];
+const LC={},CC={},ML=new Set();(lk.data||[]).forEach(x=>{LC[x.reel_id]=(LC[x.reel_id]||0)+1;if(x.user_id===me.id)ML.add(x.reel_id)});(cm.data||[]).forEach(x=>CC[x.reel_id]=(CC[x.reel_id]||0)+1);
+M.innerHTML=`<h2>🎞 ریلز</h2><button class="btn sm" onclick="newR()">+ ریلز جدید</button>${error?`<p class="err">${esc(error.message)}</p>`:""}${R.map(r=>`<div class="card"><div class="row"><b class="grow">${esc(r.profiles?.username)}</b>${r.user_id===me.id||me.is_admin?`<button class="ic" onclick="delR(${r.id})">🗑</button>`:`<button class="ic" onclick="more('${r.user_id}')">⋯</button>`}</div>${r.kind==="video"?`<video src="${esc(r.url)}" controls playsinline loop preload="none" class="md"></video>`:`<img src="${esc(r.url)}" loading="lazy" class="md">`}<div>${esc(r.caption)}</div><div class="row" style="margin-top:8px"><button class="ic ${ML.has(r.id)?"act":""}" onclick="likeR(${r.id},this)">❤️</button><span class="mute" id="lc${r.id}" data-n="${LC[r.id]||0}">${fa(LC[r.id]||0)}</span><button class="ic" onclick="comments(${r.id})">💬</button><span class="mute">${fa(CC[r.id]||0)}</span></div></div>`).join("")||'<p class="mute">اولین ریلز را شما بگذارید</p>'}`};
+function newR(){sheet(`<h3>🎞 ریلز جدید</h3><label class="btn ghost">📷 انتخاب عکس یا ویدیو<input id="rf" type="file" accept="image/*,video/*" hidden onchange="$('#rn').textContent=this.files[0]?.name||''"></label><div id="rn" class="mute"></div><input id="rc" maxlength="120" placeholder="توضیح کوتاه..."><div class="mute" style="font-size:12px">ویدیو حداکثر ۲۵ مگابایت. عکس خودکار فشرده می‌شود.</div><div id="re" class="err"></div><button class="btn" onclick="postR()">انتشار</button><button class="btn ghost" onclick="X()">انصراف</button>`)}
+const shrink=(f,mx=900)=>new Promise(r=>{const im=new Image();im.onload=()=>{const k=Math.min(1,mx/Math.max(im.width,im.height)),c=document.createElement("canvas");c.width=im.width*k;c.height=im.height*k;c.getContext("2d").drawImage(im,0,0,c.width,c.height);c.toBlob(r,"image/jpeg",.7)};im.src=URL.createObjectURL(f)});
+async function postR(){const f=$("#rf").files[0],e=$("#re");if(!f)return e.textContent="فایل انتخاب کنید";const vid=f.type.startsWith("video/");if(!vid&&!f.type.startsWith("image/"))return e.textContent="فقط عکس یا ویدیو";if(vid&&f.size>25e6)return e.textContent="حداکثر ۲۵ مگابایت";e.textContent="در حال ارسال...";
+const ext=vid?(f.name.split(".").pop()||"mp4").toLowerCase().replace(/[^a-z0-9]/g,""):"jpg",body=vid?f:await shrink(f),path=`${me.id}/${Date.now()}.${ext}`;
+const up=await SB.storage.from("media").upload(path,body,{contentType:vid?f.type:"image/jpeg"});if(up.error)return e.textContent="آپلود نشد: "+up.error.message;
+await SB.from("reels").insert({user_id:me.id,url:SB.storage.from("media").getPublicUrl(path).data.publicUrl,kind:vid?"video":"image",caption:$("#rc").value});X();go("reels")}
+async function delR(id){await SB.from("reels").delete().eq("id",id);go("reels")}
+V.profile=async M=>{M.innerHTML=`<div class="card" style="text-align:center">${av(me)}<label class="mute" style="cursor:pointer;display:block;margin:8px">📷 تغییر عکس پروفایل<input type="file" accept="image/*" hidden onchange="setAv(this)"></label><h2>${esc(me.username)}، ${fa(me.age)}</h2><div class="mute">${me.zone==="girls"?"🌸 Girls Zone":"💎 Boys Zone"}</div></div>
+<div class="card"><b>درباره من</b><textarea id="bio" rows="3" maxlength="150">${esc(me.bio)}</textarea><button class="btn" onclick="saveBio()">ذخیره</button></div>
+<div class="card"><b>💞 وضعیت رابطه</b><div class="tabs"><button class="${me.rel==="taken"?"":"on"}" onclick="setRel('single')">💘 مجرد</button><button class="${me.rel==="taken"?"on":""}" onclick="setRel('taken')">💍 در رابطه‌ام</button></div><div class="mute">در رابطه: پروفایل شما در کشف دیده نمی‌شود. کات کردید؟ «مجرد» را بزنید.</div></div>
+<button class="btn ghost" onclick="SB.auth.signOut().then(()=>location.reload())">خروج</button><button class="btn ghost" onclick="delMe(this)">🗑 حذف حساب و اطلاعات</button>`};
+async function saveBio(){await SB.from("profiles").update({bio:$("#bio").value}).eq("id",me.id);me.bio=$("#bio").value;toast("ذخیره شد ✅")}
+async function setRel(r){await SB.from("profiles").update({rel:r}).eq("id",me.id);me.rel=r;toast(r==="taken"?"💍 مبارک! پروفایل مخفی شد":"💘 دوباره مجرد شدید");go("profile")}
+async function delMe(b){if(!b.dataset.s){b.dataset.s=1;b.textContent="⚠️ برای تأیید دوباره بزنید";return}await SB.from("profiles").delete().eq("id",me.id);await SB.auth.signOut();location.reload()}
+function more(id){sheet(`<h3>گزارش یا بلاک</h3><button class="btn" onclick="blk('${id}')">🚫 بلاک کردن</button><div class="mute">گزارش کاربر:</div>${["مزاحمت","عکس نامناسب","کلاهبرداری","زیر ۱۸ سال"].map(r=>`<button class="btn ghost" onclick="rep('${id}','${r}')">🚩 ${r}</button>`).join("")}<button class="btn ghost" onclick="X()">انصراف</button>`)}
+async function blk(id){await SB.from("blocks").insert({blocker:me.id,blocked:id});X();toast("🚫 بلاک شد");go(cur)}
+async function rep(id,r){await SB.from("reports").insert({reporter:me.id,target:id,reason:r});X();toast("✅ گزارش ثبت شد")}
+V.admin=async M=>{if(!me.is_admin)return M.innerHTML='<p class="err">شما مدیر نیستید</p>';const [r,u]=await Promise.all([SB.from("reports").select("*,t:profiles!reports_target_fkey(username)").eq("status","new").order("id",{ascending:false}),SB.from("profiles").select("id,username,age,zone,banned,created_at").order("created_at",{ascending:false}).limit(30)]);
+M.innerHTML=`<h2>🛡 پنل مدیریت</h2>${r.error?`<p class="err">${esc(r.error.message)}</p>`:""}<div class="card"><b>${fa((r.data||[]).length)}</b> گزارش جدید • <b>${fa((u.data||[]).length)}</b> کاربر</div><h3>گزارش‌ها</h3>${(r.data||[]).map(x=>`<div class="card"><b>${esc(x.t?.username)}</b> ${/۱۸|کلاهبرداری/.test(x.reason)?"🔴":""}<div class="mute">دلیل: ${esc(x.reason)} • ${new Date(x.created_at).toLocaleString("fa-IR")}</div><div class="acts"><button class="btn ghost sm" onclick="rAct(${x.id},'${x.target}','dismissed')">رد</button><button class="btn ghost sm" onclick="rAct(${x.id},'${x.target}','warned')">هشدار</button><button class="btn sm" onclick="rAct(${x.id},'${x.target}','banned')">🚫 بن</button></div></div>`).join("")||'<p class="mute">گزارشی نیست ✅</p>'}<h3>کاربران</h3>${(u.data||[]).filter(x=>x.id!==me.id).map(x=>`<div class="card row"><div class="grow"><b>${esc(x.username)}</b> <span class="mute">${fa(x.age)} • ${x.zone}</span></div><button class="btn sm ${x.banned?"ghost":""}" onclick="ban('${x.id}',${!x.banned})">${x.banned?"✅ رفع بن":"🚫 بن"}</button></div>`).join("")}`};
+async function ban(id,b){const r=await SB.rpc(b?"ban_user":"unban_user",{u:id});if(r.error)return toast("خطا: "+r.error.message);toast(b?"🚫 بن شد":"✅ رفع بن شد");go("admin")}
+async function rAct(id,t,s){if(s==="banned")await SB.rpc("ban_user",{u:t});await SB.from("reports").update({status:s}).eq("id",id);go("admin")}
+function msgMenu(id){sheet(`<h3>پیام شما</h3><button class="btn" onclick="editMsg('${id}')">✏️ ویرایش</button><button class="btn ghost" onclick="delMsg('${id}')">🗑 حذف</button><button class="btn ghost" onclick="X()">انصراف</button>`)}
+function editMsg(id){const d=document.getElementById(id);X();sheet(`<h3>ویرایش پیام</h3><textarea id="ei" rows="3" maxlength="1000"></textarea><button class="btn" onclick="saveEdit('${id}')">ذخیره</button><button class="btn ghost" onclick="X()">انصراف</button>`);$("#ei").value=d._m.body}
+async function saveEdit(id){const d=document.getElementById(id),t=$("#ei").value.trim(),g=id[0]==="g";if(!t)return;const {data,error}=await SB.from(g?"group_messages":"messages").update({body:t,edited:true}).eq("id",d._m.id).select().single();X();if(error)return toast("ویرایش نشد: "+error.message);data.profiles=d._m.profiles;draw(d,data,d._name,g,true)}
+async function delMsg(id){const d=document.getElementById(id),g=id[0]==="g";const {data,error}=await SB.from(g?"group_messages":"messages").update({deleted:true,body:""}).eq("id",d._m.id).select().single();X();if(error)return toast("حذف نشد: "+error.message);draw(d,data,d._name,g,true)}
+async function setAv(i){const f=i.files[0];if(!f||!f.type.startsWith("image/"))return;toast("در حال ارسال...");const b=await shrink(f,320),path=`${me.id}/avatar-${Date.now()}.jpg`,up=await SB.storage.from("media").upload(path,b,{contentType:"image/jpeg"});if(up.error)return toast("آپلود نشد: "+up.error.message);const url=SB.storage.from("media").getPublicUrl(path).data.publicUrl,r=await SB.from("profiles").update({avatar:url}).eq("id",me.id);if(r.error)return toast("ذخیره نشد: "+r.error.message);me.avatar=url;toast("✅ عکس تغییر کرد");go("profile")}
+async function likeR(id,b){const a=!b.classList.contains("act");const r=a?await SB.from("reel_likes").upsert({reel_id:id,user_id:me.id},{ignoreDuplicates:true}):await SB.from("reel_likes").delete().eq("reel_id",id).eq("user_id",me.id);if(r.error)return toast("خطا: "+r.error.message);b.classList.toggle("act",a);const c=$("#lc"+id);c.dataset.n=Math.max(0,+c.dataset.n+(a?1:-1));c.textContent=fa(c.dataset.n)}
+const cmt=c=>`<div class="card" style="margin:6px 0;padding:10px"><b>${esc(c.profiles?.username||me.username)}</b>${c.user_id===me.id||me.is_admin?` <button class="ic" style="width:28px;height:28px;font-size:12px" onclick="delC(${c.id},${c.reel_id})">🗑</button>`:""}<div>${esc(c.body)}</div></div>`;
+async function comments(id){X();const {data}=await SB.from("reel_comments").select("*,profiles(username)").eq("reel_id",id).order("id").limit(100);sheet(`<h3>💬 نظرها</h3><div style="max-height:45vh;overflow:auto;text-align:right">${(data||[]).map(cmt).join("")||'<p class="mute">اولین نظر را بنویسید</p>'}</div><input id="ci" maxlength="300" placeholder="نظر شما..."><button class="btn" onclick="addC(${id})">ارسال</button><button class="btn ghost" onclick="X();go('reels')">بستن</button>`)}
+async function addC(id){const t=$("#ci").value.trim();if(!t)return;const {error}=await SB.from("reel_comments").insert({reel_id:id,user_id:me.id,body:t});if(error)return toast("ارسال نشد: "+error.message);comments(id)}
+async function delC(c,r){await SB.from("reel_comments").delete().eq("id",c);comments(r)}
+(async()=>{const {data:{session}}=await SB.auth.getSession();session?load(session.user.id):authUI("login")})();
+</script>
+</body>
+</html>
