@@ -411,5 +411,64 @@ function showAboutApp() {
     `);
 }
     </script>
+    <script>
+// ==========================================
+// اصلاحیه: تغییر حداقل سن از ۱۸ به ۱۴ سال
+// ==========================================
+
+// ۱. اصلاح کدهای مربوط به ثبت‌نام (تابع doAuth اصلی را بازنویسی می‌کند)
+const originalDoAuth = doAuth;
+window.doAuth = async function(su){
+    // این کد متن‌های روی صفحه را قبل از اجرای اعتبارسنجی عوض می‌کند
+    if(su) {
+        const ageInput = document.getElementById("a");
+        if(ageInput) ageInput.placeholder = "سن (حداقل ۱۴)";
+        const label = document.querySelector('.ck span');
+        if(label) label.innerText = "۱۴ سال یا بیشتر دارم و قوانین را می‌پذیرم";
+    }
+    
+    const email=$("#e_mail").value.trim(),u=$("#u").value.trim(),p=$("#p").value,e=$("#e");e.textContent="";
+    if(!email || !email.includes("@")) return e.textContent="ایمیل معتبر وارد کنید";
+    if(!/^[A-Za-z0-9_]{3,20}$/.test(u))return e.textContent="نام کاربری: فقط حروف انگلیسی، عدد و _ (۳ تا ۲۰ حرف)";
+    if(p.length<8)return e.textContent="رمز حداقل ۸ حرف باشد";
+    
+    if(su){
+        const a=+$("#a").value;
+        // تغییر عدد ۱۸ به ۱۴ در اینجا
+        if(!a||a<14)return e.textContent="این برنامه فقط برای بالای ۱۴ سال است";
+        if(!$("#ok").checked)return e.textContent="تایید سنی و قوانین لازم است";
+        
+        const {data,error}=await SB.auth.signUp({email:email,password:p});
+        if(error)return e.textContent=error.message;
+        if(!data.session){
+            $("#app").innerHTML = `<main><div class="hero"><div class="heart">💜</div><div class="logo">My Life</div></div><div class="card" style="text-align:center; border-color:#34e57a"><h2 style="color:#34e57a">✅ ثبت‌نام موفق!</h2><p>یک لینک تایید به ایمیل <b>${esc(email)}</b> ارسال شد.</p><p class="mute">لطفاً به ایمیل خود بروید و روی لینک تایید کلیک کنید.</p><button class="btn" onclick="authUI('login')">بازگشت به صفحه ورود</button></div></main>`;
+            return;
+        }
+        const r=await SB.from("profiles").insert({id:data.user.id,username:u,age:a,zone:$("#z").value,bio:"سلام! من تازه عضو My Life شدم 💜"});
+        if(r.error){await SB.auth.signOut();return e.textContent=r.error.message}return load(data.user.id)
+    }
+    const {data,error}=await SB.auth.signInWithPassword({email:email,password:p});
+    if(error)return e.textContent="ایمیل یا رمز عبور اشتباه است";load(data.user.id)
+}
+
+// ۲. اصلاح بخش «درباره ما» برای تغییر متن ۱۸ سال
+const originalAboutApp = showAboutApp;
+window.showAboutApp = function() {
+    originalAboutApp();
+    // تغییر متن داخل پنجره درباره ما
+    const aboutText = document.querySelector('.sheet');
+    if (aboutText) {
+        aboutText.innerHTML = aboutText.innerHTML.replace(/۱۸/g, '۱۴');
+    }
+}
+
+// ۳. اصلاح متن صفحه اول (قبل از ورود)
+setInterval(() => {
+    const heroText = document.querySelector('.hero p');
+    if (heroText && heroText.innerText.includes("۱۸")) {
+        heroText.innerText = "فقط برای ۱۴ سال به بالا";
+    }
+}, 1000);
+    </script>
 </body>
 </html>
