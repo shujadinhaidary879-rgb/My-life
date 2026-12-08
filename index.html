@@ -489,5 +489,71 @@ setInterval(() => {
     });
 }, 500); // هر نیم ثانیه چک می‌کند
     </script>
+    <script>
+// ==========================================
+// اصلاحیه: ورود فقط با نام کاربری (ایمیل خودکار)
+// ==========================================
+const originalAuthUI = authUI;
+window.authUI = function(m, msg="") {
+    const su = m === "signup";
+    $("#app").innerHTML = `<main>
+        <div class="hero"><div class="heart">💜</div><div class="logo">My Life</div><p class="mute">فقط برای ۱۴ سال به بالا</p></div>
+        
+        <input id="u" placeholder="نام کاربری (انگلیسی، ۳ تا ۲۰ حرف)" autocapitalize="none" autocomplete="username">
+        
+        ${su ? `
+            <input id="a" type="number" inputmode="numeric" placeholder="سن (حداقل ۱۴)">
+            <select id="z"><option value="girls">🌸 Girls Zone - دختر</option><option value="boys">💎 Boys Zone - پسر</option></select>
+            <label class="card ck"><input id="ok" type="checkbox"><span>۱۴ سال یا بیشتر دارم و قوانین را می‌پذیرم</span></label>
+        ` : ""}
+        
+        <input id="p" type="password" placeholder="رمز عبور (حداقل ۸ حرف)" autocomplete="current-password">
+        <div id="e" class="err">${msg}</div>
+        
+        <button class="btn" onclick="doAuthSimple(${su})">${su ? "ثبت‌نام" : "ورود"}</button>
+        <button class="btn ghost" onclick="authUI('${su ? "login" : "signup"}')">${su ? "حساب دارم" : "حساب ندارم"}</button>
+    </main>`;
+}
+
+async function doAuthSimple(su) {
+    const u = $("#u").value.trim();
+    const p = $("#p").value;
+    const e = $("#e");
+    e.textContent = "";
+
+    if(!/^[A-Za-z0-9_]{3,20}$/.test(u)) return e.textContent = "نام کاربری: فقط حروف انگلیسی، عدد و _ (۳ تا ۲۰ حرف)";
+    if(p.length < 8) return e.textContent = "رمز حداقل ۸ حرف باشد";
+
+    // ساخت ایمیل خودکار
+    const autoEmail = u.toLowerCase() + "@mylife.app";
+
+    if (su) {
+        const a = +$("#a").value;
+        if (!a || a < 14) return e.textContent = "این برنامه فقط برای بالای ۱۴ سال است";
+        if (!$("#ok").checked) return e.textContent = "تایید سنی و قوانین لازم است";
+
+        // ثبت‌نام در سیستم
+        const { data, error } = await SB.auth.signUp({ email: autoEmail, password: p });
+        if (error) return e.textContent = /already/i.test(error.message) ? "این نام کاربری قبلاً گرفته شده" : error.message;
+
+        // ثبت پروفایل
+        const r = await SB.from("profiles").insert({ 
+            id: data.user.id, 
+            username: u, 
+            age: a, 
+            zone: $("#z").value, 
+            bio: "سلام! من تازه عضو My Life شدم 💜" 
+        });
+        if (r.error) { await SB.auth.signOut(); return e.textContent = r.error.message; }
+        
+        return load(data.user.id);
+    }
+
+    // ورود
+    const { data, error } = await SB.auth.signInWithPassword({ email: autoEmail, password: p });
+    if (error) return e.textContent = "نام کاربری یا رمز عبور اشتباه است";
+    load(data.user.id);
+}
+    </script>
 </body>
 </html>
