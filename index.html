@@ -359,5 +359,57 @@ window.delMe = async function(b) {
     location.reload();
 }
     </script>
+    <script>
+// ==========================================
+// بخش درباره برنامه (About Us)
+// ==========================================
+const originalProfileAbout = V.profile;
+window.V.profile = async function(M) {
+    // اجرای کدهای اصلی پروفایل
+    await originalProfileAbout(M);
+    
+    // پیدا کردن کارتی که دکمه‌های خروج در آن است
+    const logoutBtn = M.querySelector('button[onclick*="signOut"]');
+    if (logoutBtn) {
+        // ساخت دکمه درباره ما
+        const aboutBtn = document.createElement('button');
+        aboutBtn.className = 'btn ghost';
+        aboutBtn.style.marginBottom = '10px';
+        aboutBtn.innerHTML = 'ℹ️ درباره My Life';
+        aboutBtn.onclick = showAboutApp;
+        
+        // قرار دادن دکمه درباره ما بالای دکمه خروج
+        logoutBtn.insertAdjacentHTML('beforebegin', '<hr style="border-color:#3a2561; margin: 15px 0;">');
+        logoutBtn.parentNode.insertBefore(aboutBtn, logoutBtn);
+    }
+}
+
+function showAboutApp() {
+    sheet(`
+        <h2 style="color:#ff3d8b; margin-bottom: 5px;">درباره My Life 💜</h2>
+        <div style="text-align:right; font-size:13px; line-height: 1.8; max-height: 60vh; overflow-y: auto; padding: 5px;">
+            <p><b>هدف ما چیست؟</b></p>
+            <p>My Life یک پلتفرم دوست‌یابی و شبکه اجتماعی امن است که با هدف ایجاد ارتباطات جدید، پیدا کردن دوستان هم‌مسیر و گفتگوهای صمیمی طراحی شده است.</p>
+            
+            <p style="margin-top:10px;"><b>امکانات برنامه:</b></p>
+            <ul style="padding-right: 20px; margin: 5px 0;">
+                <li>چت خصوصی و امن</li>
+                <li>گروه‌های گفتگو</li>
+                <li>ارسال ریلز (عکس و ویدیو)</li>
+                <li>تایید هویت کاربران برای جلوگیری از جعل جنسیت (Girls/Boys Zone)</li>
+            </ul>
+            
+            <p style="margin-top:10px;"><b>قوانین و حریم خصوصی:</b></p>
+            <p>• این برنامه فقط برای افراد بالای ۱۸ سال طراحی شده است.</p>
+            <p>• احترام به دیگران الزامی است. هرگونه توهین یا ارسال محتوای نامناسب منجر به مسدود شدن حساب می‌شود.</p>
+            <p>• اطلاعات شخصی شما (مانند شماره تلفن یا رمز عبور) محرمانه است و ما هرگز آن را با کسی به اشتراک نمی‌گذاریم.</p>
+            <p>• برای حفظ امنیت، هرگونه مزاحمت را می‌توانید از طریق دکمه گزارش (سه نقطه) به مدیران اطلاع دهید.</p>
+            
+            <p style="margin-top:15px; text-align:center; color:#b9a6d6; font-size:11px;">نسخه ۱.۰.۰ | ساخته شده با عشق 💜</p>
+        </div>
+        <button class="btn" onclick="X()">بستن</button>
+    `);
+}
+    </script>
 </body>
 </html>
