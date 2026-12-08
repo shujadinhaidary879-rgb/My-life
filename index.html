@@ -470,5 +470,24 @@ setInterval(() => {
     }
 }, 1000);
     </script>
+    <script>
+// --- اصلاح قطعی متن‌های ۱۸ سال به ۱۴ سال در فرم ثبت‌نام ---
+// این کد به صورت مداوم صفحه را چک می‌کند تا مطمئن شود متن‌ها تغییر کرده‌اند
+setInterval(() => {
+    // ۱. تغییر placeholder کادر سن
+    const ageInput = document.getElementById("a");
+    if (ageInput && ageInput.placeholder.includes("۱۸")) {
+        ageInput.placeholder = "سن (حداقل ۱۴)";
+    }
+
+    // ۲. تغییر متن تیک قوانین
+    const labels = document.querySelectorAll('.ck span');
+    labels.forEach(label => {
+        if (label.innerText.includes("۱۸")) {
+            label.innerText = "۱۴ سال یا بیشتر دارم و قوانین را می‌پذیرم";
+        }
+    });
+}, 500); // هر نیم ثانیه چک می‌کند
+    </script>
 </body>
 </html>
